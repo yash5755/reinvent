@@ -22,35 +22,63 @@ export function TestimonialCarousel() {
 
 export function DayTabs() {
   const [tab, setTab] = useState<"build" | "lead">("build");
-  const items = tab === "build" ? BUILD_ITEMS : LEAD_ITEMS;
+  const build = tab === "build";
+  const items = build ? BUILD_ITEMS : LEAD_ITEMS;
+  const accent = build ? "text-neon-300" : "text-gold-300";
   return (
     <div>
-      <div className="inline-flex rounded-full border border-white/20 p-1 text-sm font-medium">
-        {([["build", "For those who build and implement"], ["lead", "For those who lead and strategize"]] as const).map(([k, label]) => (
-          <button key={k} onClick={() => setTab(k)}
-            className={`rounded-full px-5 py-3 ${tab === k ? "bg-gradient-to-r from-indigo-950 to-fuchsia-900" : "text-slate-300"}`}>{label}</button>
+      {/* Sliding pill tabs */}
+      <div role="tablist" className="relative grid max-w-2xl grid-cols-2 rounded-full border border-gold-400/40 bg-black/50 p-1 text-xs font-semibold backdrop-blur sm:text-sm">
+        <span aria-hidden="true" className={`absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-full bg-gradient-to-r from-neon-500 to-gold-400 shadow-[0_0_20px_rgba(255,31,142,.55)] transition-transform duration-500 ease-[cubic-bezier(.22,1,.36,1)] ${build ? "translate-x-0" : "translate-x-full"}`} />
+        {([["build", "Build & implement"], ["lead", "Lead & strategize"]] as const).map(([k, label]) => (
+          <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
+            className={`relative z-10 rounded-full px-4 py-3 transition-colors duration-300 ${tab === k ? "text-black" : "text-slate-300 hover:text-white"}`}>{label}</button>
         ))}
       </div>
-      <div className="mt-8 grid gap-10 lg:grid-cols-2">
-        <div>
-          <h3 className="text-3xl font-semibold">{tab === "build" ? "For those who build and implement" : "For those who lead and strategize"}</h3>
-          <p className="mt-6 text-sm leading-relaxed text-slate-200">
-            {tab === "build"
+
+      <div className="mt-10 grid items-start gap-10 lg:grid-cols-12">
+        <div className="lg:col-span-7">
+          <h3 key={tab} className="rise font-display text-4xl uppercase tracking-wide sm:text-5xl">
+            For those who <span className={build ? "neon-pink" : "neon-gold"}>{build ? "build and implement" : "lead and strategize"}</span>
+          </h3>
+          <p key={tab + "p"} style={{ animationDelay: "80ms" }} className="rise mt-4 max-w-xl text-slate-200">
+            {build
               ? "Your day moves fast. A new service launches, and you're immediately hands-on with it. You join a debate and solve the architecture problem you've been wrestling with for weeks. You sit down with the engineers who built the services you rely on and walk away with the answers you need to move forward."
               : "Your day is about direction. You hear where cloud and AI are heading, learn how others made the hard calls, and compare notes with peers facing the same decisions."}
           </p>
-          <div className="mt-6 space-y-5 text-sm">
-            {items.map(([h, b]) => (
-              <div key={h}><p className="font-semibold uppercase">{h}</p><p className="text-slate-300">{b}</p></div>
+          <div key={tab + "g"} className="mt-8 grid gap-3 sm:grid-cols-2">
+            {items.map(([h, b], i) => (
+              <div key={h} style={{ animationDelay: `${150 + i * 70}ms` }}
+                className="rise group rounded-xl border border-white/10 bg-panel/80 p-4 transition duration-300 hover:-translate-y-1 hover:border-gold-400/60 hover:shadow-[0_0_24px_rgba(255,199,46,.18)]">
+                <div className="flex items-start gap-3">
+                  <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-current font-display text-lg ${accent}`}>{i + 1}</span>
+                  <div>
+                    <p className="text-sm font-bold uppercase tracking-wider text-white">{h}</p>
+                    <p className="mt-1 text-xs leading-relaxed text-slate-400 transition group-hover:text-slate-200">{b}</p>
+                  </div>
+                </div>
+              </div>
             ))}
           </div>
         </div>
-        <Photo src={tab === "build" ? IMG.dayBuild : IMG.dayLead} alt="Attendees at a session" className="h-72 w-full rounded-xl lg:h-80" />
+
+        {/* Photo with crossfade and neon frame */}
+        <div className="lg:sticky lg:top-24 lg:col-span-5">
+          <div className={`relative aspect-[4/5] overflow-hidden rounded-3xl transition-shadow duration-700 ${build ? "neon-box-pink" : "neon-box-gold"}`}>
+            {([["build", IMG.dayBuild], ["lead", IMG.dayLead]] as const).map(([k, src]) => (
+              <Photo key={k} src={src} alt={k === "build" ? "Builders working at a re:Invent session" : "Leaders at a re:Invent session"}
+                className={`absolute inset-0 h-full w-full transition-all duration-[900ms] ease-out ${tab === k ? "scale-100 opacity-100" : "scale-110 opacity-0"}`} />
+            ))}
+            <div className="absolute inset-0 bg-gradient-to-t from-ink/90 via-transparent to-ink/20" />
+            <div className="absolute inset-0 bg-gradient-to-br from-neon-500/20 via-transparent to-gold-400/20 mix-blend-overlay" />
+            <span className="absolute left-4 top-4 rounded-full bg-black/70 px-3 py-1 text-[11px] uppercase tracking-[0.25em] text-gold-300 backdrop-blur">{build ? "Builder mode" : "Leader mode"}</span>
+            <p className="absolute inset-x-0 bottom-0 p-5 font-serif text-xl italic text-gold-100">{build ? "Hands on. Heads down. Shipping." : "Big picture. Better calls."}</p>
+          </div>
+        </div>
       </div>
     </div>
   );
 }
-
 const INTERESTS = {
   "Getting hands-on": [
     ["Deploy, test, and build", "Workshops and builders' sessions where you can work alongside experts in live environments.", IMG.interest1],
@@ -61,7 +89,7 @@ const INTERESTS = {
     ["Cloud and AI topics", "Generative AI, machine learning, serverless, security and developer productivity.", IMG.interest2],
   ],
   "Meeting people": [
-    ["Builder community", "Meet students, developers and cloud practitioners from across Mysore.", IMG.interest1],
+    ["Builder community", "Meet students, developers and cloud practitioners from across Mysuru.", IMG.interest1],
     ["Stay connected", "Keep in touch with fellow attendees long after the event.", IMG.interest2],
   ],
 } as const;
@@ -74,7 +102,7 @@ export function InterestPicker() {
       <h2 className="text-3xl font-semibold">
         I'm interested in{" "}
         <select value={k} onChange={(e) => setK(e.target.value as keyof typeof INTERESTS)}
-          className="cursor-pointer rounded bg-transparent text-fuchsia-400 underline decoration-fuchsia-500 underline-offset-8 outline-none">
+          className="cursor-pointer rounded bg-transparent text-gold-400 underline decoration-gold-500 underline-offset-8 outline-none">
           {keys.map((x) => <option key={x} value={x} className="bg-ink text-white">{x}</option>)}
         </select>
       </h2>

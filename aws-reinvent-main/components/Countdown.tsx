@@ -14,12 +14,16 @@ export default function Countdown({ iso }: { iso: string }) {
   if (!iso || left === null || left <= 0) return null;
   const d = Math.floor(left / 864e5), h = Math.floor((left % 864e5) / 36e5), m = Math.floor((left % 36e5) / 6e4);
   return (
-    <div className="mt-6 flex gap-3">
-      {[["Days", d], ["Hours", h], ["Minutes", m]].map(([l, v]) => (
-        <div key={l as string} className="w-20 rounded-xl bg-white/10 py-3 text-center backdrop-blur">
-          <p className="text-2xl font-semibold">{v}</p><p className="text-[11px] uppercase tracking-wider text-slate-300">{l}</p>
-        </div>
-      ))}
+    <div className="mt-8">
+      <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.3em] text-gold-300">Doors open in</p>
+      <div className="flex gap-3">
+        {[["Days", d], ["Hours", h], ["Minutes", m]].map(([l, v]) => (
+          <div key={l as string} className="w-24 rounded-lg border border-gold-400/40 bg-black/60 py-3 text-center neon-box-gold">
+            <p className="font-display text-5xl leading-none neon-gold">{String(v).padStart(2, "0")}</p>
+            <p className="mt-1 text-[10px] uppercase tracking-[0.25em] text-slate-300">{l}</p>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

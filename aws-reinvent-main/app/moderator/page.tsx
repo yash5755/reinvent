@@ -5,7 +5,7 @@ import { QRCodeSVG } from "qrcode.react";
 import SiteNav from "@/components/SiteNav";
 import OtpLogin from "@/components/OtpLogin";
 import { useSession } from "@/components/useSession";
-import { supabase } from "@/lib/supabase";
+import { api, errMsg } from "@/lib/api";
 import QrScanner from "@/components/QrScanner";
 import ScanRecords from "@/components/ScanRecords";
 
@@ -57,9 +57,10 @@ export default function ModeratorPage() {
   }
 
   const load = useCallback(async () => {
-    const { data, error } = await supabase.from("applications").select("*").order("submitted_at", { ascending: false });
-    if (error) return toast.error(error.message);
-    setRows(data as Row[]);
+    try {
+      const r = await api<{ applications: Row[] }>("/staff/applications");
+      setRows(r.applications ?? []);
+    } catch (e) { toast.error(errMsg(e)); }
   }, []);
 
   useEffect(() => {
@@ -67,36 +68,18 @@ export default function ModeratorPage() {
       setAllowed(null);
       return;
     }
-    let cancelled = false;
-    (async () => {
-      try {
-        const { data, error } = await supabase.rpc("is_moderator");
-        if (cancelled) return;
-        if (error || !data) {
-          setAllowed(false);
-        } else {
-          setAllowed(true);
-          load();
-        }
-      } catch {
-        if (!cancelled) setAllowed(false);
-      }
-    })();
-    return () => { cancelled = true; };
+    // Staff roles come with the session; the server re-checks them on every request.
+    const ok = session.user.role === "admin" || session.user.role === "moderator";
+    setAllowed(ok);
+    if (ok) load();
   }, [session, load]);
 
   async function decide(id: string, decision: "accepted" | "rejected") {
     if (decidingId) return;
     setDecidingId(id);
     try {
-      console.log(`[Moderator] Calling review_application: app_id=${id}, new_status=${decision}`);
-      const { error } = await supabase.rpc("review_application", { app_id: id, new_status: decision, note: null });
-      if (error) {
-        console.error("[Moderator] review_application error:", error);
-        toast.error(`Action failed: ${error.message || `Failed to mark ${decision}`}`, { duration: 7000 });
-        return;
-      }
-      toast.success(decision === "accepted" ? "Application approved & pass generated!" : "Application rejected");
+      await api(`/staff/applications/${id}/review`, { method: "POST", body: { status: decision } });
+      toast.success(decision === "accepted" ? "Approved. Pass generated and confirmation email sent." : "Rejected. Applicant notified by email.");
       await load();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Unexpected error during review";
@@ -108,10 +91,11 @@ export default function ModeratorPage() {
   }
 
   async function generatePass(appId: string) {
-    const { data, error } = await supabase.rpc("generate_missing_pass", { app_id: appId });
-    if (error) return toast.error(error.message);
-    toast.success(`Pass generated: ${data}`);
-    load();
+    try {
+      const r = await api<{ attendee_id: string }>(`/staff/applications/${appId}/pass`, { method: "POST" });
+      toast.success(`Pass generated: ${r.attendee_id}`);
+      load();
+    } catch (e) { toast.error(errMsg(e)); }
   }
 
   const shown = useMemo(() => rows.filter((r) =>
@@ -215,7 +199,7 @@ export default function ModeratorPage() {
         {r.status === "accepted" ? (
           r.attendee_id ? (
             <div className="flex items-center gap-1.5">
-              <span className="rounded border border-fuchsia-500/30 bg-fuchsia-500/10 px-2 py-0.5 font-mono text-xs font-bold text-fuchsia-300">
+              <span className="rounded border border-gold-500/30 bg-gold-500/10 px-2 py-0.5 font-mono text-xs font-bold text-gold-300">
                 {r.attendee_id}
               </span>
               <button
@@ -391,7 +375,7 @@ export default function ModeratorPage() {
         {/* Modal for previewing Attendee Pass & QR */}
         {previewPass && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-            <div className="w-full max-w-sm rounded-2xl border border-fuchsia-500/30 bg-[#0d0f14] p-6 shadow-2xl">
+            <div className="w-full max-w-sm rounded-2xl border border-gold-500/30 bg-[#0d0f14] p-6 shadow-2xl">
               <div className="flex items-center justify-between border-b border-white/10 pb-3">
                 <div>
                   <h3 className="font-semibold text-white">Attendee Pass Preview</h3>
@@ -409,7 +393,7 @@ export default function ModeratorPage() {
                 <div className="rounded-xl border border-white/20 bg-white p-3.5 shadow-md">
                   <QRCodeSVG value={previewPass.attendee_id || ""} size={160} level="H" />
                 </div>
-                <div className="mt-4 rounded-lg border border-fuchsia-500/30 bg-fuchsia-500/10 px-3 py-1 font-mono text-base font-bold text-fuchsia-300">
+                <div className="mt-4 rounded-lg border border-gold-500/30 bg-gold-500/10 px-3 py-1 font-mono text-base font-bold text-gold-300">
                   {previewPass.attendee_id}
                 </div>
                 <div className="mt-4 space-y-1 text-xs">

@@ -2,9 +2,75 @@
 @tailwind components;
 @tailwind utilities;
 
-html { scroll-behavior: smooth; }
-body { background: #02040c; color: #e6ebf5; }
+html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
+
+/* Page-load entrance for hero content (staggered with inline animation-delay) */
+@keyframes rise { from { opacity: 0; transform: translateY(28px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+.rise { opacity: 0; animation: rise 1s cubic-bezier(.22, 1, .36, 1) forwards; }
+/* Slow zoom on hero-style photos */
+@keyframes kenburns { from { transform: scale(1.05); } to { transform: scale(1.18) translate3d(-1.5%, -1%, 0); } }
+.kenburns { animation: kenburns 24s ease-in-out infinite alternate; }
+@keyframes shine { to { transform: translateX(220%) skewX(-18deg); } }
+.btn-shine { position: relative; overflow: hidden; }
+.btn-shine::after { content: ""; position: absolute; inset: 0 auto 0 -60%; width: 40%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent); transform: skewX(-18deg); }
+.btn-shine:hover::after { animation: shine .9s ease; }
+body {
+  background:
+    radial-gradient(1200px 600px at 10% -10%, rgba(255, 31, 142, 0.10), transparent 60%),
+    radial-gradient(900px 500px at 100% 0%, rgba(255, 199, 46, 0.08), transparent 60%),
+    #07030d;
+  color: #efe9f7;
+}
 input, select, textarea { color-scheme: dark; }
+::selection { background: #ff1f8e; color: #fff; }
+
+@keyframes reel { to { transform: translateX(-50%); } }
+.reel { animation: reel 60s linear infinite; }
+.reel-wrap:hover .reel { animation-play-state: paused; }
+@keyframes twinkle { 0%, 100% { opacity: .15; transform: scale(.6); } 50% { opacity: 1; transform: scale(1.2); } }
+@keyframes drift { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, -34px, 0); } }
+.twinkle { animation: twinkle 3s ease-in-out infinite; }
+@keyframes bulbs { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+
+@layer utilities {
+  /* Neon sign text */
+  .neon-gold { color: #ffe38a; text-shadow: 0 0 6px rgba(255, 199, 46, .9), 0 0 22px rgba(255, 199, 46, .55), 0 0 48px rgba(245, 168, 0, .35); }
+  .neon-pink { color: #ffb3d9; text-shadow: 0 0 6px rgba(255, 31, 142, .95), 0 0 22px rgba(255, 31, 142, .6), 0 0 48px rgba(255, 31, 142, .35); }
+  .neon-cyan { color: #cffafe; text-shadow: 0 0 6px rgba(34, 211, 238, .9), 0 0 22px rgba(34, 211, 238, .5); }
+  .neon-box-gold { box-shadow: 0 0 0 1px rgba(255, 199, 46, .55), 0 0 18px rgba(255, 199, 46, .35), inset 0 0 18px rgba(255, 199, 46, .12); }
+  .neon-box-pink { box-shadow: 0 0 0 1px rgba(255, 31, 142, .6), 0 0 18px rgba(255, 31, 142, .35), inset 0 0 18px rgba(255, 31, 142, .12); }
+
+  /* Gradient text: pink to gold sunset */
+  .text-sunset { background: linear-gradient(90deg, #ff4da6, #ffc72e); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+  /* Marquee-style light bulbs along an element's edge */
+  .bulbs::before {
+    content: ""; position: absolute; inset: 6px; border-radius: inherit; pointer-events: none;
+    border: 6px dotted #ffd45c; opacity: .9; filter: drop-shadow(0 0 4px rgba(255, 199, 46, .9));
+    animation: bulbs 1.4s steps(2, jump-none) infinite;
+  }
+
+  /* Subtle diagonal hatch, like casino carpet */
+  .carpet {
+    background-image: repeating-linear-gradient(45deg, rgba(255, 199, 46, .04) 0 2px, transparent 2px 14px),
+                      repeating-linear-gradient(-45deg, rgba(255, 31, 142, .04) 0 2px, transparent 2px 14px);
+  }
+
+  /* Ticket with notched sides */
+  .ticket {
+    --notch: 14px;
+    -webkit-mask: radial-gradient(circle var(--notch) at 0 50%, #0000 98%, #000) left / 51% 100% no-repeat,
+                  radial-gradient(circle var(--notch) at 100% 50%, #0000 98%, #000) right / 51% 100% no-repeat;
+            mask: radial-gradient(circle var(--notch) at 0 50%, #0000 98%, #000) left / 51% 100% no-repeat,
+                  radial-gradient(circle var(--notch) at 100% 50%, #0000 98%, #000) right / 51% 100% no-repeat;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee, .animate-flicker, .animate-float, .bulbs::before, .kenburns, .reel, .twinkle { animation: none !important; }
+  .rise { opacity: 1; animation: none; }
+  html { scroll-behavior: auto; }
+}
 
 @media print {
   body {

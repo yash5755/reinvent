@@ -1,149 +1,262 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import SiteNav from "@/components/SiteNav";
 import SiteFooter from "@/components/SiteFooter";
 import OtpLogin from "@/components/OtpLogin";
 import { useSession } from "@/components/useSession";
-import { supabase } from "@/lib/supabase";
-import { EVENT, STEPS } from "@/lib/config";
+import { api, ApiError, errMsg } from "@/lib/api";
+import { EVENT } from "@/lib/config";
 
-const input = "w-full rounded-lg border border-line bg-ink px-4 py-3 text-sm outline-none focus:border-accent";
+const DRAFT_KEY = "reinvent-mysuru-register-draft";
+const YEARS = ["1st year", "2nd year", "3rd year", "4th year", "Working professional"];
+
+type Form = {
+  full_name: string; phone: string; city: string; college: string;
+  year_of_study: string; branch: string; builder_id: string; consent: boolean;
+};
+const EMPTY: Form = { full_name: "", phone: "", city: "Mysuru", college: "", year_of_study: "", branch: "", builder_id: "", consent: false };
+
+const field = "w-full rounded-xl border bg-black/40 px-4 py-3 text-sm outline-none transition placeholder:text-slate-500 focus:border-gold-400 focus:shadow-[0_0_0_3px_rgba(255,199,46,.15)]";
+
+/** Validation rules mirror the server (zod). */
+function validate(f: Form): Partial<Record<keyof Form, string>> {
+  const e: Partial<Record<keyof Form, string>> = {};
+  if (f.full_name.trim().length < 2) e.full_name = "Enter your full name.";
+  if (f.phone.replace(/\D/g, "").slice(-10).length !== 10) e.phone = "Enter a 10-digit mobile number.";
+  if (f.city.trim().length < 2) e.city = "Enter your city.";
+  if (f.college.trim().length < 2) e.college = "Enter your college or organisation.";
+  if (!f.year_of_study) e.year_of_study = "Choose your year.";
+  if (f.branch.trim().length < 2) e.branch = "Enter your branch or department.";
+  if (f.builder_id.trim().length < 3) e.builder_id = "Enter your AWS Builder ID.";
+  if (!f.consent) e.consent = "Please accept to continue.";
+  return e;
+}
+
+function Stepper({ step }: { step: 1 | 2 | 3 }) {
+  const items = ["Verify email", "Your details", "Confirmed"];
+  return (
+    <ol className="flex items-center gap-2" aria-label="Progress">
+      {items.map((label, i) => {
+        const n = i + 1;
+        const done = step > n, active = step === n;
+        return (
+          <li key={label} className="flex flex-1 items-center gap-2 last:flex-none">
+            <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 font-display text-lg transition-all duration-500 ${done ? "border-gold-400 bg-gold-400 text-black" : active ? "border-neon-500 bg-neon-600 text-white shadow-[0_0_16px_rgba(255,31,142,.7)]" : "border-white/20 text-slate-500"}`}>
+              {done ? "✓" : n}
+            </span>
+            <span className={`hidden text-xs uppercase tracking-widest sm:block ${active ? "text-white" : "text-slate-500"}`}>{label}</span>
+            {n < 3 && <span className="h-0.5 flex-1 overflow-hidden rounded bg-white/10"><span className={`block h-full bg-gradient-to-r from-neon-500 to-gold-400 transition-all duration-700 ${done ? "w-full" : "w-0"}`} /></span>}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function Field({ label, error, hint, children }: { label: string; error?: string; hint?: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <div>
+      <label className="mb-1.5 block text-xs font-semibold uppercase tracking-widest text-slate-400">{label}</label>
+      {children}
+      {error ? <p className="mt-1 text-xs text-neon-300" role="alert">{error}</p> : hint ? <p className="mt-1 text-xs text-slate-500">{hint}</p> : null}
+    </div>
+  );
+}
 
 export default function RegisterPage() {
   const router = useRouter();
   const { session, loading } = useSession();
   const [open, setOpen] = useState(true);
-  const [form, setForm] = useState({
-    full_name: "", phone: "", city: "", college: "",
-    year_of_study: "", branch: "", builder_id: "", consent: false,
-  });
+  const [form, setForm] = useState<Form>(EMPTY);
+  const [touched, setTouched] = useState<Partial<Record<keyof Form, boolean>>>({});
   const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
 
-  // If already applied, go straight to the status page. Also check if applications are open.
+  // Restore an unfinished form after a refresh.
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(DRAFT_KEY);
+      if (raw) setForm({ ...EMPTY, ...JSON.parse(raw), consent: false });
+    } catch { /* ignore */ }
+  }, []);
+  useEffect(() => {
+    try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...form, consent: false })); } catch { /* ignore */ }
+  }, [form]);
+
+  // Already registered? Go to the status page. Also check whether registration is open.
   useEffect(() => {
     if (!session) return;
-    supabase.from("applications").select("id").eq("user_id", session.user.id).maybeSingle().then(({ data }) => {
-      if (data) router.replace("/status");
-    });
+    api<{ application: unknown }>("/applications/me").then((r) => { if (r.application) router.replace("/status"); }).catch(() => {});
   }, [session, router]);
   useEffect(() => {
-    supabase.rpc("applications_open").then(({ data }) => { if (data === false) setOpen(false); });
+    api<{ applications_open: boolean }>("/settings").then((r) => { if (r.applications_open === false) setOpen(false); }).catch(() => {});
   }, []);
+
+  const errors = useMemo(() => validate(form), [form]);
+  const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => ({ ...f, [k]: v }));
+  const show = (k: keyof Form) => (touched[k] ? errors[k] : undefined);
+  const cls = (k: keyof Form) => `${field} ${show(k) ? "border-neon-500" : "border-white/15"}`;
+  const blur = (k: keyof Form) => () => setTouched((t) => ({ ...t, [k]: true }));
+  const filled = (Object.keys(EMPTY) as (keyof Form)[]).filter((k) => !errors[k]).length;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!session) return;
-    const phone = form.phone.replace(/\D/g, "").slice(-10);
-    if (phone.length !== 10) return toast.error("Enter a valid 10-digit phone number.");
-    if (!form.consent) return toast.error("Please accept the consent checkbox.");
+    if (!session || busy) return;
+    const allTouched = Object.fromEntries((Object.keys(EMPTY) as (keyof Form)[]).map((k) => [k, true]));
+    setTouched(allTouched);
+    if (Object.keys(errors).length) {
+      toast.error("Please fix the highlighted fields.");
+      return;
+    }
     setBusy(true);
-    const { error } = await supabase.from("applications").insert({
-      user_id: session.user.id,
-      email: session.user.email,
-      full_name: form.full_name.trim(),
-      phone,
-      city: form.city.trim(),
-      college: form.college.trim() || null,
-      year_of_study: form.year_of_study,
-      branch: form.branch.trim(),
-      builder_id: form.builder_id.trim(),
-      consent: form.consent,
-    });
-    setBusy(false);
-    if (error) return toast.error(error.code === "23505" ? "You have already applied." : error.message);
-    toast.success("Registration submitted!");
-    router.push("/status");
+    try {
+      await api("/applications", { method: "POST", body: { ...form, phone: form.phone.replace(/\D/g, "").slice(-10) } });
+      try { localStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
+      setDone(true);
+      toast.success("Registration submitted!");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 409) { router.replace("/status"); return; }
+      toast.error(errMsg(err));
+    } finally {
+      setBusy(false);
+    }
   }
+
+  const step: 1 | 2 | 3 = done ? 3 : session ? 2 : 1;
 
   return (
     <>
       <SiteNav solid />
-      <main className="mx-auto grid max-w-6xl gap-10 px-5 py-12 lg:grid-cols-5">
+      <main className="relative mx-auto grid max-w-6xl gap-10 px-5 py-12 lg:grid-cols-5">
+        <div className="pointer-events-none absolute -left-24 top-20 h-80 w-80 rounded-full bg-neon-500/10 blur-3xl" />
+        <div className="pointer-events-none absolute -right-24 top-60 h-80 w-80 rounded-full bg-gold-400/10 blur-3xl" />
+
         {/* LEFT: event info */}
-        <aside className="space-y-8 lg:col-span-2">
-          <div>
-            <p className="text-xs uppercase tracking-widest text-accent">Registration</p>
-            <h1 className="mt-2 text-3xl font-bold">{EVENT.name}</h1>
-            <p className="mt-2 text-slate-400">{EVENT.tagline}</p>
+        <aside className="relative space-y-6 lg:col-span-2">
+          <div className="rise" style={{ animationDelay: "50ms" }}>
+            <p className="text-xs font-semibold uppercase tracking-[0.3em] text-neon-400">Free registration</p>
+            <h1 className="mt-2 font-display text-5xl uppercase leading-none tracking-wide">Claim your <span className="neon-gold">seat</span></h1>
+            <p className="mt-3 text-slate-300">{EVENT.tagline}</p>
           </div>
-          <dl className="space-y-3 rounded-xl border border-line bg-panel p-5 text-sm">
-            <div><dt className="text-slate-400">Date</dt><dd className="font-semibold">{EVENT.dateLabel} · {EVENT.timeLabel}</dd></div>
-            <div><dt className="text-slate-400">Venue</dt><dd className="font-semibold">{EVENT.venue}, {EVENT.city}</dd></div>
-            <div><dt className="text-slate-400">Entry</dt><dd className="font-semibold">Free · limited seats</dd></div>
-          </dl>
-          <ol className="space-y-3 text-sm">
-            {STEPS.map((s) => (
-              <li key={s.n} className="flex gap-3">
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-bold text-white">{s.n}</span>
-                <span><b>{s.title}.</b> <span className="text-slate-400">{s.body}</span></span>
+
+          <div className="rise ticket overflow-hidden rounded-2xl bg-gradient-to-br from-gold-300 via-gold-400 to-gold-500 text-black" style={{ animationDelay: "150ms" }}>
+            <div className="flex items-center justify-between bg-black px-5 py-2.5">
+              <span className="font-display text-lg tracking-widest text-gold-300">Boarding Pass</span>
+              <span className="font-display text-lg text-neon-400">LAS → MYS</span>
+            </div>
+            <dl className="grid grid-cols-2 gap-4 px-5 py-5 text-sm">
+              <div><dt className="text-[10px] font-bold uppercase tracking-widest opacity-70">Date</dt><dd className="font-semibold">{EVENT.dateLabel}</dd></div>
+              <div><dt className="text-[10px] font-bold uppercase tracking-widest opacity-70">Fare</dt><dd className="font-semibold">Free</dd></div>
+              <div className="col-span-2"><dt className="text-[10px] font-bold uppercase tracking-widest opacity-70">Gate</dt><dd className="font-semibold">{EVENT.venue}, {EVENT.city}</dd></div>
+            </dl>
+          </div>
+
+          <div className="rise rounded-2xl border border-gold-400/30 bg-panel p-5" style={{ animationDelay: "250ms" }}>
+            <p className="text-xs font-semibold uppercase tracking-[0.25em] text-gold-300">Every participant gets</p>
+            <p className="mt-2 font-display text-5xl leading-none text-sunset">$25 AWS credits</p>
+            <ul className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1.5 text-sm text-slate-300">
+              {["Premium AWS pen", "PopSocket", "Sticker sheet", "Stickers", "More pens"].map((s) => (
+                <li key={s} className="flex items-center gap-2"><span className="text-gold-400">♦</span>{s}</li>
+              ))}
+            </ul>
+          </div>
+
+          <ol className="rise space-y-3 text-sm" style={{ animationDelay: "350ms" }}>
+            {[
+              ["Register", "Verify your email with a 6-digit code and fill in your details."],
+              ["Get confirmed", "We confirm seats in batches and email your QR pass."],
+              ["Show your pass", "Scan the QR at the entrance and walk in."],
+            ].map(([t, b], i) => (
+              <li key={t} className="flex gap-3">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-neon-500 to-gold-400 text-xs font-bold text-black">{i + 1}</span>
+                <span><b>{t}.</b> <span className="text-slate-400">{b}</span></span>
               </li>
             ))}
           </ol>
         </aside>
 
-        {/* RIGHT: OTP then form */}
-        <section className="lg:col-span-3">
-          <div className="rounded-2xl border border-line bg-panel p-6 sm:p-8">
-            {!open ? (
-              <p className="text-slate-300">Registration is currently closed. Please check back later.</p>
-            ) : loading ? (
-              <p className="text-slate-400">Loading...</p>
-            ) : !session ? (
-              <OtpLogin title="Step 1: Verify your email" onDone={() => toast.success("Email verified")} />
-            ) : (
-              <form onSubmit={submit} className="space-y-4">
-                <h2 className="text-lg font-semibold">Step 2: Your details</h2>
-                <div>
-                  <label className="mb-1 block text-sm text-slate-400">Email (verified)</label>
-                  <input className={`${input} opacity-60`} value={session.user.email ?? ""} readOnly />
+        {/* RIGHT */}
+        <section className="relative lg:col-span-3">
+          <div className="rise bulbs relative rounded-3xl border border-white/10 bg-panel/90 p-6 backdrop-blur sm:p-9" style={{ animationDelay: "100ms" }}>
+            <Stepper step={step} />
+            <div className="mt-8">
+              {!open ? (
+                <div className="py-6 text-center">
+                  <p className="font-display text-4xl uppercase">Registration closed</p>
+                  <p className="mt-2 text-slate-400">Registration is currently closed. Please check back later or write to {EVENT.contactEmail}.</p>
                 </div>
-                <div>
-                  <label className="mb-1 block text-sm text-slate-400">Full name</label>
-                  <input className={input} required value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} />
+              ) : loading ? (
+                <p className="text-slate-400">Loading...</p>
+              ) : done ? (
+                <div className="py-4 text-center">
+                  <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full border-4 border-dashed border-gold-300 bg-neon-600 text-4xl shadow-[0_0_30px_rgba(255,31,142,.6)] animate-float">🎟️</div>
+                  <h2 className="mt-5 font-display text-4xl uppercase tracking-wide">You're in the queue!</h2>
+                  <p className="mx-auto mt-2 max-w-md text-slate-300">We sent a confirmation to <b className="text-gold-300">{session?.user.email}</b>. When your seat is confirmed you'll get your QR attendee pass by email.</p>
+                  <div className="mt-6 flex flex-wrap justify-center gap-3">
+                    <Link href="/status" className="btn-shine rounded-full bg-gradient-to-r from-neon-500 to-gold-400 px-7 py-3 text-sm font-bold uppercase tracking-wider text-black">Check my status</Link>
+                    <Link href="/" className="rounded-full border border-white/25 px-7 py-3 text-sm font-semibold uppercase tracking-wider text-white transition hover:bg-white/10">Back to home</Link>
+                  </div>
                 </div>
-                <div>
-                  <label className="mb-1 block text-sm text-slate-400">Phone / WhatsApp number</label>
-                  <input className={input} required type="tel" inputMode="numeric" placeholder="10-digit number" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
-                </div>
-                <div>
-                  <label className="mb-1 block text-sm text-slate-400">City</label>
-                  <input className={input} required value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} />
-                </div>
-                <div>
-                  <label className="mb-1 block text-sm text-slate-400">College / organisation</label>
-                  <input className={input} required value={form.college} onChange={(e) => setForm({ ...form, college: e.target.value })} />
-                </div>
-                <div>
-                  <label className="mb-1 block text-sm text-slate-400">Year of study</label>
-                  <select className={input} required value={form.year_of_study} onChange={(e) => setForm({ ...form, year_of_study: e.target.value })}>
-                    <option value="">Select</option>
-                    <option>1st year</option><option>2nd year</option><option>3rd year</option><option>4th year</option><option>Working professional</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="mb-1 block text-sm text-slate-400">Branch / department</label>
-                  <input className={input} required value={form.branch} onChange={(e) => setForm({ ...form, branch: e.target.value })} />
-                </div>
-                <div>
-                  <label className="mb-1 block text-sm text-slate-400">AWS Builder ID</label>
-                  <input className={input} required value={form.builder_id} onChange={(e) => setForm({ ...form, builder_id: e.target.value })} placeholder="Your AWS Builder ID" />
-                  <p className="mt-1 text-xs text-slate-400">
-                    Don't have one?{" "}
-                    <a className="underline text-accent" href={EVENT.builderIdSignupUrl} target="_blank" rel="noreferrer">Create it here (about 2 minutes)</a>, then come back.
-                  </p>
-                </div>
-                <label className="flex items-start gap-3 text-sm text-slate-300">
-                  <input type="checkbox" className="mt-1" checked={form.consent} onChange={(e) => setForm({ ...form, consent: e.target.checked })} />
-                  I agree to share my details with the organisers.
-                </label>
-                <button disabled={busy} className="w-full rounded-lg bg-accent px-4 py-3 text-sm font-semibold text-white hover:brightness-110 disabled:opacity-50">
-                  {busy ? "Submitting..." : "Complete registration"}
-                </button>
-                <p className="text-xs text-slate-500">Your details are used only for this event. Questions? {EVENT.contactEmail}</p>
-              </form>
-            )}
+              ) : !session ? (
+                <OtpLogin title="Step 1: Verify your email" onDone={() => toast.success("Email verified")} />
+              ) : (
+                <form onSubmit={submit} className="space-y-5" noValidate>
+                  <div className="flex items-end justify-between gap-3">
+                    <h2 className="font-display text-3xl uppercase tracking-wide">Step 2: Your details</h2>
+                    <span className="text-xs text-slate-400">{filled}/8 done</span>
+                  </div>
+                  <div className="h-1.5 overflow-hidden rounded bg-white/10"><div className="h-full rounded bg-gradient-to-r from-neon-500 to-gold-400 transition-all duration-500" style={{ width: `${(filled / 8) * 100}%` }} /></div>
+
+                  <Field label="Email (verified)">
+                    <input className={`${field} border-white/15 opacity-60`} value={session.user.email} readOnly />
+                  </Field>
+
+                  <div className="grid gap-5 sm:grid-cols-2">
+                    <Field label="Full name" error={show("full_name")}>
+                      <input className={cls("full_name")} autoComplete="name" value={form.full_name} onChange={(e) => set("full_name", e.target.value)} onBlur={blur("full_name")} placeholder="As on your college ID" />
+                    </Field>
+                    <Field label="Phone / WhatsApp" error={show("phone")}>
+                      <input className={cls("phone")} type="tel" inputMode="numeric" autoComplete="tel" value={form.phone} onChange={(e) => set("phone", e.target.value)} onBlur={blur("phone")} placeholder="10-digit number" />
+                    </Field>
+                    <Field label="City" error={show("city")}>
+                      <input className={cls("city")} autoComplete="address-level2" value={form.city} onChange={(e) => set("city", e.target.value)} onBlur={blur("city")} />
+                    </Field>
+                    <Field label="College / organisation" error={show("college")}>
+                      <input className={cls("college")} list="colleges" value={form.college} onChange={(e) => set("college", e.target.value)} onBlur={blur("college")} placeholder="e.g. VVCE, Mysuru" />
+                      <datalist id="colleges"><option value="VVCE, Mysuru" /><option value="JSS Science and Technology University" /><option value="NIE, Mysuru" /><option value="SJCE, Mysuru" /></datalist>
+                    </Field>
+                    <Field label="Year of study" error={show("year_of_study")}>
+                      <select className={cls("year_of_study")} value={form.year_of_study} onChange={(e) => set("year_of_study", e.target.value)} onBlur={blur("year_of_study")}>
+                        <option value="">Select</option>
+                        {YEARS.map((y) => <option key={y}>{y}</option>)}
+                      </select>
+                    </Field>
+                    <Field label="Branch / department" error={show("branch")}>
+                      <input className={cls("branch")} value={form.branch} onChange={(e) => set("branch", e.target.value)} onBlur={blur("branch")} placeholder="e.g. CSE, ISE, ECE" />
+                    </Field>
+                  </div>
+
+                  <Field label="AWS Builder ID" error={show("builder_id")} hint={<>Don't have one? <a className="text-gold-300 underline" href={EVENT.builderIdSignupUrl} target="_blank" rel="noreferrer">Create it here (about 2 minutes)</a>, then come back. Your progress is saved.</>}>
+                    <input className={cls("builder_id")} value={form.builder_id} onChange={(e) => set("builder_id", e.target.value)} onBlur={blur("builder_id")} placeholder="Your AWS Builder ID" />
+                  </Field>
+
+                  <label className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm text-slate-300 transition ${show("consent") ? "border-neon-500" : "border-white/10 hover:border-gold-400/40"}`}>
+                    <input type="checkbox" className="mt-1 h-4 w-4 accent-[#ffc72e]" checked={form.consent} onChange={(e) => set("consent", e.target.checked)} />
+                    <span>I agree to share my details with the organisers ({EVENT.organiser}) and to receive event emails about my registration.</span>
+                  </label>
+                  {show("consent") && <p className="-mt-3 text-xs text-neon-300" role="alert">{errors.consent}</p>}
+
+                  <button disabled={busy} className="btn-shine w-full rounded-xl bg-gradient-to-r from-neon-500 to-gold-400 px-4 py-4 text-sm font-bold uppercase tracking-wider text-black shadow-[0_0_24px_rgba(255,31,142,.4)] transition hover:brightness-110 disabled:opacity-60">
+                    {busy ? "Submitting..." : "Complete registration · Free"}
+                  </button>
+                  <p className="text-xs text-slate-500">Your details are used only for this event. Questions? {EVENT.contactEmail}</p>
+                </form>
+              )}
+            </div>
           </div>
         </section>
       </main>

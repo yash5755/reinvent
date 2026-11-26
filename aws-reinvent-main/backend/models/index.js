@@ -1,0 +1,94 @@
+import mongoose from "mongoose";
+
+const { Schema } = mongoose;
+
+/* ---------- User (one per verified email; role controls staff access) ---------- */
+const userSchema = new Schema(
+  {
+    email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+    role: { type: String, enum: ["attendee", "moderator", "admin"], default: "attendee" },
+  },
+  { timestamps: true }
+);
+
+/* ---------- One-time codes (hashed). TTL removes them after 10 minutes. ---------- */
+const otpSchema = new Schema({
+  email: { type: String, required: true, lowercase: true, trim: true, index: true },
+  otp: { type: String, required: true }, // HMAC of the code
+  attempts: { type: Number, default: 0 },
+  createdAt: { type: Date, default: Date.now, expires: 600 },
+});
+
+/* ---------- Registration ---------- */
+const applicationSchema = new Schema(
+  {
+    user: { type: Schema.Types.ObjectId, ref: "User", required: true, unique: true },
+    email: { type: String, required: true, lowercase: true, trim: true },
+    full_name: { type: String, required: true, trim: true, maxlength: 100 },
+    phone: { type: String, trim: true },
+    city: { type: String, trim: true, maxlength: 100 },
+    college: { type: String, trim: true, maxlength: 150 },
+    year_of_study: { type: String, trim: true },
+    branch: { type: String, trim: true, maxlength: 100 },
+    builder_id: { type: String, required: true, trim: true, maxlength: 100 },
+    consent: { type: Boolean, default: false },
+    status: { type: String, enum: ["pending", "accepted", "rejected"], default: "pending", index: true },
+    // Left undefined until accepted. Sparse so many documents can have no value.
+    attendee_id: { type: String, unique: true, sparse: true },
+    reviewed_by: { type: Schema.Types.ObjectId, ref: "User" },
+    reviewed_at: Date,
+    checked_in_at: Date,
+    checked_in_by: { type: Schema.Types.ObjectId, ref: "User" },
+  },
+  { timestamps: { createdAt: "submitted_at", updatedAt: "updated_at" } }
+);
+
+applicationSchema.set("toJSON", {
+  transform: (_doc, ret) => {
+    ret.id = String(ret._id);
+    ret.user_id = String(ret.user);
+    delete ret._id;
+    delete ret.__v;
+    delete ret.user;
+    return ret;
+  },
+});
+
+/* ---------- Audit trail of review decisions ---------- */
+const decisionSchema = new Schema({
+  application: { type: Schema.Types.ObjectId, ref: "Application", required: true, index: true },
+  reviewer: { type: Schema.Types.ObjectId, ref: "User", required: true },
+  decision: { type: String, required: true },
+  note: String,
+  decided_at: { type: Date, default: Date.now },
+});
+
+/* ---------- Every QR scan attempt ---------- */
+const scanEventSchema = new Schema({
+  attendee_id: String,
+  application: { type: Schema.Types.ObjectId, ref: "Application" },
+  scanned_by: { type: Schema.Types.ObjectId, ref: "User" },
+  scanned_at: { type: Date, default: Date.now, index: true },
+  scan_result: { type: String, required: true, enum: ["checked_in", "duplicate", "invalid_qr", "not_approved", "error"] },
+  failure_reason: String,
+  raw_payload_hash: String,
+});
+
+/* ---------- Event settings (single document) ---------- */
+const settingSchema = new Schema({
+  key: { type: String, default: "event", unique: true },
+  applications_open: { type: Boolean, default: true },
+  whatsapp_group_url: { type: String, default: "" },
+});
+
+const model = (name, schema) => mongoose.models[name] || mongoose.model(name, schema);
+
+export const User = model("User", userSchema);
+export const Otp = model("Otp", otpSchema);
+export const Application = model("Application", applicationSchema);
+export const Decision = model("Decision", decisionSchema);
+export const ScanEvent = model("ScanEvent", scanEventSchema);
+export const Setting = model("Setting", settingSchema);
+
+export const getSettings = async () =>
+  (await Setting.findOne({ key: "event" })) || (await Setting.findOneAndUpdate({ key: "event" }, { $setOnInsert: { key: "event" } }, { upsert: true, new: true }));

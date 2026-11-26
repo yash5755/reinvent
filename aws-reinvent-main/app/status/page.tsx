@@ -4,8 +4,8 @@ import Link from "next/link";
 import SiteNav from "@/components/SiteNav";
 import SiteFooter from "@/components/SiteFooter";
 import OtpLogin from "@/components/OtpLogin";
-import { useSession } from "@/components/useSession";
-import { supabase } from "@/lib/supabase";
+import { signOut, useSession } from "@/components/useSession";
+import { api } from "@/lib/api";
 
 import AttendeePass from "@/components/AttendeePass";
 
@@ -26,14 +26,9 @@ export default function StatusPage() {
 
   useEffect(() => {
     if (!session) return;
-    supabase
-      .from("applications")
-      .select("full_name,builder_id,college,status,submitted_at,attendee_id,checked_in_at")
-      .eq("user_id", session.user.id)
-      .maybeSingle()
-      .then(({ data }) => setApp((data as App) ?? null));
-    // Returns the link only when this user's application is accepted.
-    supabase.rpc("get_whatsapp_link").then(({ data }) => setWa((data as string) || null));
+    api<{ application: App | null; whatsapp_url: string | null }>("/applications/me")
+      .then((r) => { setApp(r.application); setWa(r.whatsapp_url); })
+      .catch(() => setApp(null));
   }, [session]);
 
   const label = { pending: "Awaiting confirmation", accepted: "Confirmed", rejected: "Not selected" };
@@ -95,7 +90,7 @@ export default function StatusPage() {
 
                   {/* WhatsApp Community Invitation */}
                   <div className="no-print rounded-xl border border-green-500/40 bg-green-500/10 p-5">
-                    <p className="font-semibold text-green-300">Mysore Community Group</p>
+                    <p className="font-semibold text-green-300">Mysuru Community Group</p>
                     <p className="mt-1 text-xs text-slate-300">
                       Join the private WhatsApp group to connect with organizers, speakers, and fellow builders.
                     </p>
@@ -160,7 +155,7 @@ export default function StatusPage() {
                 <button
                   type="button"
                   className="text-xs text-slate-400 hover:text-white underline transition"
-                  onClick={() => supabase.auth.signOut().then(() => window.location.reload())}
+                  onClick={() => signOut().then(() => window.location.reload())}
                 >
                   Sign out
                 </button>

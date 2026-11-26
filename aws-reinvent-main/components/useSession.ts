@@ -1,15 +1,39 @@
 "use client";
 import { useEffect, useState } from "react";
-import type { Session } from "@supabase/supabase-js";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/lib/api";
+
+export type SessionUser = { id: string; email: string; role: "attendee" | "moderator" | "admin" };
+export type Session = { user: SessionUser };
+
+// One shared session for every component on the page.
+let current: Session | null = null;
+let loaded = false;
+let inflight: Promise<void> | null = null;
+const listeners = new Set<() => void>();
+const emit = () => listeners.forEach((l) => l());
+
+/** Re-reads the signed-in user from the server. Call after sign-in or sign-out. */
+export function refreshSession(): Promise<void> {
+  inflight = api<{ user: SessionUser | null }>("/auth/me")
+    .then((r) => { current = r.user ? { user: r.user } : null; })
+    .catch(() => { current = null; })
+    .finally(() => { loaded = true; inflight = null; emit(); });
+  return inflight;
+}
+
+export async function signOut() {
+  try { await api("/auth/logout", { method: "POST" }); } catch { /* ignore */ }
+  current = null;
+  emit();
+}
 
 export function useSession() {
-  const [session, setSession] = useState<Session | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [, tick] = useState(0);
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => { setSession(data.session); setLoading(false); });
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
-    return () => sub.subscription.unsubscribe();
+    const l = () => tick((n) => n + 1);
+    listeners.add(l);
+    if (!loaded && !inflight) refreshSession();
+    return () => { listeners.delete(l); };
   }, []);
-  return { session, loading };
+  return { session: current, loading: !loaded };
 }

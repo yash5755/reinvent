@@ -70,7 +70,7 @@ export default function AttendeeCheckInResult({
                 {attendee?.full_name || "Unknown"}
               </p>
               <div className="mt-2 flex flex-wrap items-center gap-2">
-                <span className="rounded-md border border-fuchsia-500/40 bg-fuchsia-500/20 px-2.5 py-1 font-mono text-xs font-bold text-fuchsia-200">
+                <span className="rounded-md border border-gold-500/40 bg-gold-500/20 px-2.5 py-1 font-mono text-xs font-bold text-gold-200">
                   {attendee?.attendee_id}
                 </span>
                 <span className="rounded-md bg-white/10 px-2.5 py-1 font-mono text-xs text-slate-200">
@@ -148,7 +148,7 @@ export default function AttendeeCheckInResult({
               </span>
               <p className="text-xl font-bold text-white">{attendee?.full_name || "—"}</p>
               <div className="mt-2 flex flex-wrap gap-2">
-                <span className="rounded border border-fuchsia-500/40 bg-fuchsia-500/10 px-2.5 py-0.5 font-mono text-xs font-bold text-fuchsia-300">
+                <span className="rounded border border-gold-500/40 bg-gold-500/10 px-2.5 py-0.5 font-mono text-xs font-bold text-gold-300">
                   {attendee?.attendee_id}
                 </span>
                 <span className="rounded bg-white/10 px-2.5 py-0.5 font-mono text-xs text-slate-300">
@@ -274,7 +274,7 @@ export default function AttendeeCheckInResult({
                 </span>
                 <p className="text-lg font-bold text-white">{attendee.full_name || "—"}</p>
                 <div className="mt-2 flex items-center gap-2">
-                  <span className="rounded border border-fuchsia-500/30 bg-fuchsia-500/10 px-2 py-0.5 font-mono text-xs text-fuchsia-300">
+                  <span className="rounded border border-gold-500/30 bg-gold-500/10 px-2 py-0.5 font-mono text-xs text-gold-300">
                     {attendee.attendee_id}
                   </span>
                   <span className="rounded bg-yellow-500/20 px-2 py-0.5 text-xs font-semibold uppercase text-yellow-300">

@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { supabase } from "@/lib/supabase";
+import { api } from "@/lib/api";
 import { formatIST, isTodayIST } from "@/lib/date";
 
 export type ScanRecord = {
@@ -57,30 +57,11 @@ export default function ScanRecords({ onGoToScanner }: ScanRecordsProps) {
       setRefreshing(true);
 
       const [recordsRes, statsRes] = await Promise.all([
-        supabase.rpc("list_scan_events", { p_limit: 1000 }),
-        supabase.rpc("get_checkin_stats"),
+        api<{ records: ScanRecord[] }>("/staff/scan-events?limit=1000"),
+        api<CheckInStats>("/staff/checkin-stats"),
       ]);
-
-      if (recordsRes.error) {
-        // Fallback: If list_scan_events RPC is missing or fails, query attendee_scan_events directly
-        const fallbackRes = await supabase
-          .from("attendee_scan_events")
-          .select("*")
-          .order("scanned_at", { ascending: false })
-          .limit(1000);
-
-        if (fallbackRes.error) {
-          toast.error("Could not load scan records: " + fallbackRes.error.message);
-        } else {
-          setRecords((fallbackRes.data as ScanRecord[]) || []);
-        }
-      } else {
-        setRecords((recordsRes.data as ScanRecord[]) || []);
-      }
-
-      if (statsRes.data) {
-        setStats(statsRes.data as CheckInStats);
-      }
+      setRecords(recordsRes.records || []);
+      setStats(statsRes);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to load scan records";
       toast.error(msg);
@@ -498,7 +479,7 @@ export default function ScanRecords({ onGoToScanner }: ScanRecordsProps) {
                   {/* Attendee ID */}
                   <td className="px-4 py-3 whitespace-nowrap">
                     {r.attendee_id ? (
-                      <span className="rounded border border-fuchsia-500/30 bg-fuchsia-500/10 px-2 py-0.5 font-mono text-xs font-bold text-fuchsia-300">
+                      <span className="rounded border border-gold-500/30 bg-gold-500/10 px-2 py-0.5 font-mono text-xs font-bold text-gold-300">
                         {r.attendee_id}
                       </span>
                     ) : (

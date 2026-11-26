@@ -1,0 +1,62 @@
+name: Deploy to AWS
+
+# Same approach as RakthaMitra: GitHub builds the Docker images, pushes them to ECR
+# and rolls out the ECS service. No AWS keys are stored: GitHub proves its identity (OIDC)
+# and AWS gives it short-lived access limited to this project's ECR repos and ECS service.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "aws-reinvent-main/**"
+      - ".github/workflows/deploy.yml"
+      - "!aws-reinvent-main/infra/**"
+      - "!aws-reinvent-main/**/*.md"
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: deploy-prod
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: ap-south-1
+  ENVIRONMENT: prod
+  APP_DIR: aws-reinvent-main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          # Repository variable AWS_DEPLOY_ROLE_ARN overrides this default if set.
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN || 'arn:aws:iam::951247597258:role/reinvent-mysuru-prod-github-deploy' }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push images
+        run: |
+          REGISTRY=${{ steps.ecr.outputs.registry }}
+          B="$REGISTRY/reinvent-mysuru-${ENVIRONMENT}/backend"
+          F="$REGISTRY/reinvent-mysuru-${ENVIRONMENT}/frontend"
+          docker build -t "$B:latest" -t "$B:${GITHUB_SHA}" "./${APP_DIR}/backend"
+          docker build -t "$F:latest" -t "$F:${GITHUB_SHA}" "./${APP_DIR}"
+          for r in "$B" "$F"; do docker push "$r:latest"; docker push "$r:${GITHUB_SHA}"; done
+
+      - name: Roll out the new version
+        run: |
+          aws ecs update-service \
+            --cluster reinvent-mysuru-${ENVIRONMENT} --service app \
+            --force-new-deployment >/dev/null
+          echo "Waiting for the new version to become healthy (up to ~10 minutes)..."
+          aws ecs wait services-stable \
+            --cluster reinvent-mysuru-${ENVIRONMENT} --services app
+          echo "Deployed ${GITHUB_SHA} to https://reinvent.awsmysuru.in"

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Html5Qrcode, Html5QrcodeCameraScanConfig } from "html5-qrcode";
 import { toast } from "sonner";
 import AttendeeCheckInResult, { CheckInResultData } from "./AttendeeCheckInResult";
-import { supabase } from "@/lib/supabase";
+import { api, ApiError } from "@/lib/api";
 
 interface QrScannerProps {
   onScanCompleted?: (result: CheckInResultData) => void;
@@ -122,7 +122,7 @@ export default function QrScanner({ onScanCompleted }: QrScannerProps) {
     };
   }, []);
 
-  // Core Check-In verification handler calling Supabase RPC check_in_attendee
+  // Core check-in handler: POST /api/staff/checkin (atomic on the server)
   const processQrPayload = useCallback(
     async (rawPayload: string) => {
       if (isProcessingRef.current) return;
@@ -136,34 +136,25 @@ export default function QrScanner({ onScanCompleted }: QrScannerProps) {
         const payload = rawPayload.trim();
         lastScannedPayloadRef.current = payload;
 
-        const { data, error } = await supabase.rpc("check_in_attendee", {
-          p_qr_payload: payload,
-        });
+        let data: CheckInResultData | null = null;
+        let error: ApiError | Error | null = null;
+        try {
+          data = await api<CheckInResultData>("/staff/checkin", { method: "POST", body: { payload } });
+        } catch (e) {
+          error = e instanceof Error ? e : new Error("Check-in failed");
+        }
 
         if (error) {
           playBeep("error");
-          const isSchemaMissing =
-            error.message?.includes("schema cache") ||
-            error.code === "PGRST202" ||
-            error.message?.includes("check_in_attendee");
-
           const errorResult: CheckInResultData = {
             success: false,
             result: "error",
-            message: isSchemaMissing
-              ? "Database Migration Required"
-              : error.message || "Failed to communicate with check-in service",
-            failure_reason: isSchemaMissing
-              ? "The check_in_attendee function is not yet installed in your Supabase project. Please run the SQL file (supabase/migrations/20261024_qr_checkin_system.sql) in your Supabase Dashboard > SQL Editor."
-              : error.details || error.hint || error.message,
+            message: error.message || "Failed to communicate with check-in service",
+            failure_reason: error.message,
           };
           setScanResult(errorResult);
           onScanCompleted?.(errorResult);
-          toast.error(
-            isSchemaMissing
-              ? "Database migration required: run 20261024_qr_checkin_system.sql in Supabase SQL Editor"
-              : "Check-in error: " + error.message
-          );
+          toast.error("Check-in error: " + error.message);
           return;
         }
 
@@ -322,7 +313,7 @@ export default function QrScanner({ onScanCompleted }: QrScannerProps) {
         <div className="relative overflow-hidden rounded-2xl border border-line bg-panel p-5 shadow-2xl sm:p-7">
           {/* Ambient subtle glow */}
           <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-accent/10 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-16 -left-16 h-48 w-48 rounded-full bg-fuchsia-600/10 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-16 -left-16 h-48 w-48 rounded-full bg-gold-600/10 blur-3xl" />
 
           <div className="relative flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
             <div>
@@ -378,7 +369,7 @@ export default function QrScanner({ onScanCompleted }: QrScannerProps) {
               {processing && (
                 <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-black/85 backdrop-blur-sm">
                   <div className="h-10 w-10 animate-spin rounded-full border-4 border-accent border-t-transparent" />
-                  <p className="mt-3 text-sm font-bold text-white">Verifying Attendee with Supabase...</p>
+                  <p className="mt-3 text-sm font-bold text-white">Verifying attendee...</p>
                   <p className="mt-1 text-xs text-slate-400">Validating pass & checking concurrency rules</p>
                 </div>
               )}

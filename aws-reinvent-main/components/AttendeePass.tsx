@@ -56,18 +56,18 @@ export default function AttendeePass({ app }: { app: AttendeePassData }) {
       {/* Printable Pass Container */}
       <div
         id="attendee-pass-card"
-        className="relative overflow-hidden rounded-2xl border border-fuchsia-500/40 bg-gradient-to-br from-[#0c0f20] via-[#10142c] to-[#1c0e35] p-6 shadow-2xl transition hover:border-fuchsia-500/60 sm:p-7 print:border-2 print:border-black print:bg-white print:text-black print:p-8"
+        className="relative overflow-hidden rounded-2xl border border-gold-500/40 bg-gradient-to-br from-[#0c0f20] via-[#10142c] to-[#1c0e35] p-6 shadow-2xl transition hover:border-gold-500/60 sm:p-7 print:border-2 print:border-black print:bg-white print:text-black print:p-8"
       >
         {/* Glow ambient background elements (hidden on print) */}
-        <div className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-fuchsia-600/15 blur-3xl print:hidden" />
-        <div className="pointer-events-none absolute -bottom-20 -left-20 h-56 w-56 rounded-full bg-indigo-600/15 blur-3xl print:hidden" />
+        <div className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-gold-600/15 blur-3xl print:hidden" />
+        <div className="pointer-events-none absolute -bottom-20 -left-20 h-56 w-56 rounded-full bg-neon-600/15 blur-3xl print:hidden" />
 
         {/* Card Header */}
         <div className="relative border-b border-white/10 pb-5 print:border-black/20">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <span className="flex h-2.5 w-2.5 rounded-full bg-green-400 animate-pulse print:hidden" />
-              <span className="text-[11px] font-bold uppercase tracking-widest text-fuchsia-400 print:text-black">
+              <span className="text-[11px] font-bold uppercase tracking-widest text-gold-400 print:text-black">
                 Official Attendee Pass
               </span>
             </div>
@@ -134,7 +134,7 @@ export default function AttendeePass({ app }: { app: AttendeePassData }) {
                 Unique Attendee ID
               </span>
               <div className="mt-1 flex items-center justify-between gap-2">
-                <span className="font-mono text-lg font-extrabold tracking-wider text-fuchsia-300 print:text-black">
+                <span className="font-mono text-lg font-extrabold tracking-wider text-gold-300 print:text-black">
                   {app.attendee_id}
                 </span>
                 <button

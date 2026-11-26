@@ -1,0 +1,28 @@
+# Copy to terraform.tfvars and fill in. terraform.tfvars is git-ignored.
+
+region      = "ap-south-1"
+environment = "prod"
+
+# Site and email both live on the subdomain. DNS stays at GoDaddy; only the subdomain is delegated to Route 53.
+domain_name        = "reinvent.awsmysuru.in"
+create_hosted_zone = true
+
+# Email (Amazon SES)
+email_identity_type = "domain"
+email_domain        = "reinvent.awsmysuru.in"
+email_from          = "no-reply@reinvent.awsmysuru.in"
+contact_email       = "awscloudclub@vvce.ac.in"  # replies go here
+admin_emails        = "awscloudclub@vvce.ac.in"  # these emails become admins after the email-code login
+alert_email         = "awscloudclub@vvce.ac.in"  # gets outage and security alarms
+
+github_repository = "your-github-user/aws-reinvent-mysuru"
+
+# Capacity (cheap event-day defaults; use min_tasks = 2 for failover)
+min_tasks = 1
+max_tasks = 4
+
+# Database: true = Amazon DocumentDB (about USD 60/month for one instance).
+#           false = bring your own MongoDB, e.g. a free MongoDB Atlas cluster, via external_mongo_uri.
+use_documentdb       = true
+docdb_instance_count = 1
+# external_mongo_uri = "mongodb+srv://user:password@cluster.mongodb.net/reinvent-mysuru"

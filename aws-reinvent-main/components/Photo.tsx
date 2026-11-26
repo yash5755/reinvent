@@ -11,7 +11,7 @@ export default function Photo({ src, alt, className = "", hideOnError = false }:
   }, []);
   if (!src || bad) {
     if (hideOnError) return null;
-    return <div role="img" aria-label={alt} className={`bg-gradient-to-br from-indigo-950 via-purple-900 to-fuchsia-900 ${className}`} />;
+    return <div role="img" aria-label={alt} className={`bg-gradient-to-br from-neon-950 via-[#2a0f3d] to-gold-900 ${className}`} />;
   }
   // eslint-disable-next-line @next/next/no-img-element
   return <img ref={ref} src={src} alt={alt} className={`object-cover ${className}`} onError={() => setBad(true)} />;

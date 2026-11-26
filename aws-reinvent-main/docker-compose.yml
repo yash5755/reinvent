@@ -1,0 +1,44 @@
+# Single-server / local setup: website + API + MongoDB.
+# For the real launch use the AWS setup in infra/ (managed database, load balancer, SES).
+services:
+  backend:
+    build: ./backend
+    restart: always
+    expose: ["5000"]
+    environment:
+      NODE_ENV: production
+      PORT: "5000"
+      MONGO_URI: mongodb://${MONGO_ROOT_USER:?Set MONGO_ROOT_USER}:${MONGO_ROOT_PASSWORD:?Set MONGO_ROOT_PASSWORD}@mongo:27017/reinvent-mysuru?authSource=admin
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET (32+ random characters)}
+      ALLOWED_ORIGINS: ${SITE_URL:?Set SITE_URL}
+      SITE_URL: ${SITE_URL}
+      ADMIN_EMAILS: ${ADMIN_EMAILS:?Set ADMIN_EMAILS}
+      CONTACT_EMAIL: ${CONTACT_EMAIL:-awscloudclub@vvce.ac.in}
+      TRUST_PROXY: "1"
+      COOKIE_SECURE: ${COOKIE_SECURE:-}
+      SMTP_HOST: ${SMTP_HOST:-email-smtp.ap-south-1.amazonaws.com}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      EMAIL_USER: ${EMAIL_USER:-}
+      EMAIL_PASS: ${EMAIL_PASS:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
+    depends_on: [mongo]
+
+  frontend:
+    build:
+      context: .
+      args:
+        BACKEND_URL: http://backend:5000
+    restart: always
+    ports: ["3000:3000"]
+    depends_on: [backend]
+
+  mongo:
+    image: mongo:7.0-jammy
+    restart: always
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
+    volumes: [mongo_data:/data/db]
+
+volumes:
+  mongo_data:

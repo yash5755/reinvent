@@ -1,46 +1,54 @@
-# AWS re:Invent Party, Mysore: event site
+# AWS re:Invent Watch & Build Party, Mysuru
 
-Next.js 15 + Tailwind + Supabase (email OTP, Postgres, RLS). Built on the stack of the `collegestudy` admin dashboard.
+Event site for the Mysuru party (Fri, 4 Dec 2026), organised by Yashwanth R, AWS Student Builder Group, VVCE, Mysuru.
+Live at `reinvent.awsmysuru.in` (a delegated subdomain of awsmysuru.in; emails come from `no-reply@reinvent.awsmysuru.in`). Same architecture as RakthaMitra: **Next.js website + Express API + MongoDB + Amazon SES (SMTP), on AWS ECS Fargate with Terraform**.
 
-## Pages
-- `/` landing page with full-screen video hero, highlights, how it works, agenda, FAQ
-- `/register` event info + email OTP + application form (name, Builder ID, college)
-- `/status` applicant status (Pending / Accepted / Rejected); WhatsApp link only when Accepted
-- `/admin` moderator dashboard: filter, search, Accept / Reject, CSV export
-
-## 1. Run locally
-```bash
-npm install
-cp .env.example .env.local     # fill in Supabase URL + anon key
-npm run dev
+```
+Browser ──HTTPS──> WAF ──> ALB ──> ECS task ─┬─ Next.js (port 3000)  ── proxies /api/* ──┐
+                                             └─ Express API (5000) <─────────────────────┘
+                                                   │            │
+                                              MongoDB /     Amazon SES (OTP, confirmation,
+                                              DocumentDB    seat-confirmed, rejected emails)
 ```
 
-## 2. Connect Supabase (about 10 minutes)
-1. Create a free project at supabase.com.
-2. **Project Settings > API**: copy the Project URL and `anon` key into `.env.local`.
-3. **SQL Editor**: paste `supabase/schema.sql` and Run. This creates tables, RLS policies and the helper functions.
-4. **Authentication > Providers > Email**: enable it. Turn "Confirm email" off or on as you like.
-5. **Authentication > Email Templates > Magic Link**: make sure the body includes the code, e.g. `Your code is {{ .Token }}`. The site asks for this code.
-6. **Authentication > URL Configuration**: set Site URL to your deployed URL.
-7. Make yourself staff: sign in once on `/register`, then in SQL Editor run
-   `insert into user_roles (user_id, role) select id, 'admin' from auth.users where email = 'YOU@example.com';`
-8. Set the WhatsApp link: Table Editor > `event_settings` > `whatsapp_group_url`.
-   Set `applications_open` to false to close registration.
+## What it does
+- `/` landing page (Las Vegas x New York x Mysuru theme, swag, $25 AWS credits)
+- `/register` email code (OTP) login, then the registration form (progress, inline validation, saved draft, confirmation email)
+- `/status` applicant status; QR attendee pass and WhatsApp link once accepted
+- `/admin` and `/moderator` review applications (accept/reject sends an email), QR check-in scanner, scan records, CSV export.
+  Admin also manages moderators, opens/closes registration and sets the WhatsApp link.
 
-## 3. Emails that actually arrive
-Supabase's built-in sender is limited to a few emails per hour. Before launch:
-**Authentication > SMTP Settings** and add your own SMTP (Resend, Brevo, or Gmail app password). Verify your sender domain.
+Emails sent through SES: login code, "registration received", "seat confirmed" (with attendee ID), "registration update" (rejected).
 
-## 4. Hero video
-Put your video at `public/videos/hero.mp4` (short, muted loop, under about 10 MB, 1080p) or set
-`NEXT_PUBLIC_HERO_VIDEO_URL` to a hosted file. Use the video from your AWS organiser kit so you have usage rights.
-If the file is missing, the dark gradient shows instead.
+## Run locally
+```bash
+# 1. MongoDB: any local MongoDB, or Docker:  docker run -d -p 27017:27017 mongo:7
+# 2. API
+cd backend
+cp .env.example .env        # defaults work locally; with no SES keys, codes are printed in the API console
+npm install
+npm run dev                 # http://localhost:5000
+# 3. Website (new terminal, project root)
+npm install
+npm run dev                 # http://localhost:3000  (proxies /api to :5000)
+```
+Sign in with the email in `ADMIN_EMAILS` (default `awscloudclub@vvce.ac.in`) to get the admin console. In development the 6-digit code is shown on the page and in the API console.
 
-## 5. Edit the content
-Everything shown on the site (date, venue, organiser, highlights, agenda, FAQ) is in `lib/config.ts`. Search for `TODO`.
+Everything on one machine with Docker: copy `.env.example` to `.env`, fill it in, then `docker compose up --build`.
 
-## 6. Deploy
-Push to GitHub, import into Vercel, add the same env vars. Done.
+## Deploy on AWS
+See **[infra/README.md](infra/README.md)**. In short: `terraform apply`, confirm the SES sender, request SES production access, push the images (GitHub Actions "Deploy to AWS").
 
-## Not included (v2)
-Bulk acceptance/rejection emails, audit-log UI, CMS tables for sections/speakers/sponsors. The CSV export lets you email accepted people manually for day one.
+## Configuration
+- Event text, FAQ, photos: `lib/config.ts` (search for `TODO`: venue, exact start time).
+- API settings (secrets, SES, admins): `backend/.env.example` locally; in AWS they come from Terraform and Secrets Manager.
+- Registration open/closed and the WhatsApp link: Admin console > Overview > Event settings.
+
+## Security notes
+- Login is an emailed 6-digit code (stored hashed, 10-minute expiry, 5 wrong tries, 60 s resend gap). Session is an HttpOnly cookie.
+- State-changing requests need the `X-Requested-With` header (CSRF), staff routes re-check the role in the database on every request.
+- Check-in is atomic, so two scans of one QR can never both succeed.
+- Per-IP rate limits (`RATE_LIMIT_SCALE` raises them for a shared college Wi-Fi) plus an AWS WAF in front.
+
+## Photos
+City photos are from Wikimedia Commons with the credits shown in the site footer. Keep those credits.

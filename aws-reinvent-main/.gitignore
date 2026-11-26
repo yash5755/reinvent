@@ -6,3 +6,11 @@ node_modules
 
 *.zip
 .env.local
+
+# Terraform / secrets
+infra/.terraform/
+infra/*.tfstate*
+infra/terraform.tfvars
+backend/.env
+backend/node_modules
+.env*.local

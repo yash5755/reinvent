@@ -1,0 +1,146 @@
+import nodemailer from "nodemailer";
+import { escapeHtml } from "./security.js";
+
+/**
+ * Email goes out through Amazon SES's SMTP interface (same approach as RakthaMitra).
+ *   SMTP_HOST   email-smtp.<region>.amazonaws.com
+ *   SMTP_PORT   587
+ *   EMAIL_USER  SES SMTP username (IAM access key id)
+ *   EMAIL_PASS  SES SMTP password
+ *   EMAIL_FROM  a verified SES sender, e.g. awscloudclub@vvce.ac.in or no-reply@yourdomain
+ */
+const isProd = () => process.env.NODE_ENV === "production";
+const SITE_URL = () => (process.env.SITE_URL || "http://localhost:3000").replace(/\/$/, "");
+const EVENT_NAME = "AWS re:Invent Watch & Build Party, Mysuru";
+const ORGANISER = "AWS Student Builder Group, VVCE, Mysuru";
+const CONTACT = () => process.env.CONTACT_EMAIL || "awscloudclub@vvce.ac.in";
+
+let cached;
+const transporter = () => {
+  if (cached !== undefined) return cached;
+  const user = process.env.EMAIL_USER;
+  const pass = process.env.EMAIL_PASS;
+  if (!user || !pass) return (cached = null);
+  const port = parseInt(process.env.SMTP_PORT || "587", 10);
+  cached = nodemailer.createTransport({
+    host: process.env.SMTP_HOST || `email-smtp.${process.env.AWS_REGION || "ap-south-1"}.amazonaws.com`,
+    port,
+    secure: port === 465,
+    auth: { user, pass },
+    pool: true,
+    maxConnections: 3,
+    maxMessages: 100,
+  });
+  return cached;
+};
+
+/** Shared themed shell (inline CSS only, so it renders in Gmail/Outlook). */
+const shell = (heading, bodyHtml) => `
+<div style="background:#07030d;padding:24px 12px;font-family:'Segoe UI',Arial,sans-serif;">
+  <div style="max-width:520px;margin:0 auto;background:#10081a;border:1px solid #ffc72e55;border-radius:16px;overflow:hidden;">
+    <div style="padding:22px 24px;background:linear-gradient(90deg,#ff1f8e,#ffc72e);">
+      <div style="font-size:11px;letter-spacing:3px;color:#1a0a1f;font-weight:700;">AWS</div>
+      <div style="font-size:30px;color:#fff;font-weight:800;letter-spacing:1px;">re:Invent · Mysuru</div>
+      <div style="font-size:13px;color:#1a0a1f;">Watch &amp; Build Party</div>
+    </div>
+    <div style="padding:26px 24px;color:#e8e1f2;">
+      <h2 style="margin:0 0 12px;font-size:20px;color:#ffd45c;">${heading}</h2>
+      ${bodyHtml}
+    </div>
+    <div style="padding:16px 24px;border-top:1px solid #ffffff14;font-size:12px;color:#8f84a3;">
+      Organised by ${escapeHtml(ORGANISER)}.<br/>Questions? <a href="mailto:${escapeHtml(CONTACT())}" style="color:#ffd45c;">${escapeHtml(CONTACT())}</a>
+    </div>
+  </div>
+</div>`;
+
+const button = (href, label) =>
+  `<p style="margin:22px 0 0;"><a href="${escapeHtml(href)}" style="display:inline-block;background:linear-gradient(90deg,#ff1f8e,#ffc72e);color:#000;text-decoration:none;font-weight:800;padding:12px 24px;border-radius:999px;">${escapeHtml(label)}</a></p>`;
+
+async function send({ to, subject, html, text, devLog }) {
+  const t = transporter();
+  if (!t) {
+    if (isProd()) {
+      console.error("EMAIL_USER / EMAIL_PASS are not set. Cannot send email in production.");
+      return { success: false, message: "Email is not configured" };
+    }
+    console.log(`[DEV EMAIL] to=${to} subject="${subject}" ${devLog ?? ""}`);
+    return { success: true, fallback: true };
+  }
+  try {
+    const info = await t.sendMail({
+      from: `"AWS re:Invent Mysuru" <${process.env.EMAIL_FROM || process.env.EMAIL_USER}>`,
+      replyTo: CONTACT(),
+      to,
+      subject,
+      html,
+      text,
+    });
+    console.log(JSON.stringify({ t: new Date().toISOString(), event: "email.sent", messageId: info.messageId }));
+    return { success: true };
+  } catch (err) {
+    console.error("Failed to send email via SES SMTP:", err.message);
+    if (!isProd()) {
+      console.log(`[DEV EMAIL FALLBACK] to=${to} ${devLog ?? ""}`);
+      return { success: true, fallback: true };
+    }
+    return { success: false, message: "Email could not be sent" };
+  }
+}
+
+export const sendOtpEmail = (to, code) =>
+  send({
+    to,
+    subject: `${code} is your re:Invent Mysuru verification code`,
+    devLog: `OTP=${code}`,
+    text: `Your verification code is ${code}. It is valid for 10 minutes. Never share it with anyone.`,
+    html: shell(
+      "Your verification code",
+      `<p style="font-size:14px;line-height:1.6;margin:0 0 18px;">Use this code to verify your email for the Mysuru Watch &amp; Build Party. It is valid for <b>10 minutes</b>. Never share it with anyone.</p>
+       <div style="text-align:center;margin:22px 0;"><span style="display:inline-block;font-size:34px;font-weight:800;letter-spacing:10px;color:#ffd45c;background:#1d0f2b;padding:14px 26px;border-radius:12px;border:1px dashed #ffc72e;">${escapeHtml(code)}</span></div>
+       <p style="font-size:12px;color:#8f84a3;margin:0;">If you did not request this code, you can ignore this email.</p>`
+    ),
+  });
+
+export const sendRegistrationEmail = (app) =>
+  send({
+    to: app.email,
+    subject: "You're in the queue: registration received",
+    text: `Hi ${app.full_name}, we received your registration for ${EVENT_NAME}. Check your status any time at ${SITE_URL()}/status`,
+    html: shell(
+      "Registration received 🎟️",
+      `<p style="font-size:14px;line-height:1.6;margin:0 0 12px;">Hi <b>${escapeHtml(app.full_name)}</b>, thanks for registering for the <b>${escapeHtml(EVENT_NAME)}</b>. Registration is free.</p>
+       <p style="font-size:14px;line-height:1.6;margin:0 0 12px;">We confirm seats in batches. Once you are confirmed you will get another email with your QR attendee pass. Every participant takes home <b style="color:#ffd45c;">$25 AWS credits</b> and a goodie bag.</p>
+       ${button(`${SITE_URL()}/status`, "Check my status")}`
+    ),
+  });
+
+export const sendDecisionEmail = (app, decision) => {
+  if (decision === "accepted") {
+    return send({
+      to: app.email,
+      subject: `Seat confirmed! Your attendee pass ${app.attendee_id}`,
+      text: `Hi ${app.full_name}, your seat is confirmed. Attendee ID: ${app.attendee_id}. Open your QR pass at ${SITE_URL()}/status`,
+      html: shell(
+        "Your seat is confirmed 🎉",
+        `<p style="font-size:14px;line-height:1.6;margin:0 0 14px;">Hi <b>${escapeHtml(app.full_name)}</b>, you are confirmed for the Mysuru Watch &amp; Build Party.</p>
+         <div style="text-align:center;margin:18px 0;"><span style="display:inline-block;font-family:Consolas,monospace;font-size:22px;font-weight:800;color:#ffd45c;background:#1d0f2b;padding:10px 20px;border-radius:10px;border:1px dashed #ffc72e;">${escapeHtml(app.attendee_id)}</span></div>
+         <p style="font-size:14px;line-height:1.6;margin:0 0 8px;">Open your QR pass on the status page and show it at the entrance. You can also print it.</p>
+         <p style="font-size:14px;line-height:1.6;margin:0;">Bring a charged laptop and your AWS Builder ID. See you there!</p>
+         ${button(`${SITE_URL()}/status`, "Open my QR pass")}`
+      ),
+    });
+  }
+  if (decision === "rejected") {
+    return send({
+      to: app.email,
+      subject: "Your re:Invent Mysuru registration update",
+      text: `Hi ${app.full_name}, due to limited capacity we could not allocate a seat this time.`,
+      html: shell(
+        "Registration update",
+        `<p style="font-size:14px;line-height:1.6;margin:0 0 12px;">Hi <b>${escapeHtml(app.full_name)}</b>, thank you for your interest. Due to limited venue capacity we were unable to allocate a seat for this edition.</p>
+         <p style="font-size:14px;line-height:1.6;margin:0;">You can still follow re:Invent online and join the AWS Student Builder Group for future events.</p>`
+      ),
+    });
+  }
+  return Promise.resolve({ success: true, skipped: true });
+};

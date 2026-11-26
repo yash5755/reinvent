@@ -1,15 +1,16 @@
 // Edit this file to change event details shown across the site.
 export const EVENT = {
-  name: "AWS re:Invent Party, Mysore",
-  short: "re:Invent Party Mysore",
-  tagline: "Watch re:Invent live with the builder community in Mysore.",
-  dateLabel: "December 2026",          // TODO: exact date, e.g. "Sat, 6 December 2026"
-  startISO: "",                        // TODO: e.g. "2026-12-06T09:00:00+05:30" to show a countdown
+  name: "AWS re:Invent Watch & Build Party, Mysuru",
+  short: "re:Invent Watch & Build Party Mysuru",
+  tagline: "Watch re:Invent live with the builder community in Mysuru.",
+  dateLabel: "Fri, 4 December 2026",   // Mysuru date per the AWS Builder Center listing
+  startISO: "2026-12-04T09:00:00+05:30", // TODO: confirm start time (matches first agenda item)
   timeLabel: "Time to be announced",   // TODO
-  city: "Mysore, Karnataka",
+  weekLabel: "Nov 30 to Dec 4, 2026",  // re:Invent week in Las Vegas
+  city: "Mysuru, Karnataka",
   venue: "Venue to be announced",      // TODO: full venue name + address
-  organiser: "Your organiser / chapter name", // TODO
-  contactEmail: "events@example.com",  // TODO
+  organiser: "Yashwanth R, AWS Student Builder Group, VVCE, Mysuru",
+  contactEmail: "awscloudclub@vvce.ac.in",
   builderIdSignupUrl: "https://profile.aws.amazon.com/", // TODO: confirm official Builder ID signup link
   officialReinventUrl: "https://aws.amazon.com/events/reinvent/",
   heroVideo: process.env.NEXT_PUBLIC_HERO_VIDEO_URL || "/videos/hero.mp4",
@@ -34,7 +35,8 @@ export const AGENDA = [
 ];
 
 export const FAQS = [
-  { q: "Is entry free?", a: "Yes, entry is free. Seats are limited, so register early." },
+  { q: "Is registration free?", a: "Yes, registration and entry are completely free. Seats are limited, so register early." },
+  { q: "What do participants get?", a: "Every participant gets $25 in AWS credits plus a swag bag: a premium AWS pen, a PopSocket, a sticker sheet, stickers and extra pens." },
   { q: "Do I need an AWS Builder ID?", a: "Yes. You can create one for free in about two minutes using the link on the registration page." },
   { q: "How do I know my seat is confirmed?", a: "Sign in with your email on the status page." },
   { q: "Who is this for?", a: "Students, developers and anyone curious about cloud and AI." },
@@ -83,3 +85,20 @@ export const LEAD_ITEMS = [
   ["Executive meetups", "Trade notes with peers who face the same decisions"],
   ["Expo", "Meet the partners and tools behind the platforms"],
 ];
+
+// Real city photos from Wikimedia Commons (files in public/images/cities). Credits are shown in the footer.
+const commons = (file: string) => "https://commons.wikimedia.org/wiki/File:" + encodeURI(file.replace(/ /g, "_"));
+export const CITY_PHOTOS = {
+  vegas: [
+    { src: "/images/cities/vegas-venetian.jpg", alt: "The Venetian resort in Las Vegas", credit: "Dietmar Rabich", license: "CC BY-SA 4.0", url: commons("Las Vegas (Nevada, USA), The Venetian -- 2012 -- 6339.jpg"), position: "50% 40%" },
+    { src: "/images/cities/vegas-strip.jpg", alt: "Panorama of the Las Vegas Strip", credit: "Matthew Field", license: "CC BY 2.5", url: commons("Las Vegas Strip panorama.jpg"), position: "50% 50%" },
+  ],
+  nyc: [
+    { src: "/images/cities/nyc-times-square.jpg", alt: "Times Square, New York City", credit: "ISO Legacy", license: "CC0", url: commons("Times Square (New York City).jpg"), position: "50% 50%" },
+    { src: "/images/cities/nyc-empire.jpg", alt: "Empire State Building after sunset", credit: "Eric Kilby", license: "CC BY-SA 2.0", url: commons("Empire State After Sunset - Very Blue.jpg"), position: "50% 40%" },
+  ],
+  mysuru: [
+    { src: "/images/cities/mysuru-palace.jpg", alt: "Mysore Palace lit up at night", credit: "Pinakpani", license: "CC BY-SA 4.0", url: commons("Mysore palace at night 01.jpg"), position: "50% 48%" },
+    { src: "/images/cities/mysuru-night.jpg", alt: "Mysuru Palace night view", credit: "Ingo Mehling", license: "CC BY-SA 4.0", url: commons("Mysuru Palace - Night View.jpg"), position: "50% 55%" },
+  ],
+} as const;

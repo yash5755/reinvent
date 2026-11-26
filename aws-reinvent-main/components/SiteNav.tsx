@@ -2,18 +2,17 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import Logo from "./Logo";
-import { useSession } from "./useSession";
-import { supabase } from "@/lib/supabase";
+import { signOut, useSession } from "./useSession";
 
-const MENU: [string, string][] = [["About", "/#about"], ["Agenda", "/#agenda"], ["Entry", "/#pass"], ["FAQ", "/#faq"], ["My status", "/status"]];
+const MENU: [string, string][] = [["About", "/#about"], ["Cities", "/#cities"], ["Entry", "/#pass"], ["FAQ", "/#faq"], ["My status", "/status"]];
 
 export default function SiteNav({ solid = false }: { solid?: boolean }) {
   const [scrolled, setScrolled] = useState(false);
   const [menu, setMenu] = useState(false);
   const [profile, setProfile] = useState(false);
-  const [role, setRole] = useState<string | null>(null);
   const { session } = useSession();
   const email = session?.user?.email ?? "";
+  const role = session?.user?.role === "attendee" ? null : session?.user?.role ?? null;
 
   useEffect(() => {
     const f = () => setScrolled(window.scrollY > 40);
@@ -21,39 +20,19 @@ export default function SiteNav({ solid = false }: { solid?: boolean }) {
     return () => window.removeEventListener("scroll", f);
   }, []);
 
-  useEffect(() => {
-    if (!session) { setRole(null); return; }
-    let cancelled = false;
-    (async () => {
-      try {
-        const { data, error } = await supabase.rpc("my_role");
-        if (cancelled) return;
-        if (error || !data) {
-          setRole(null);
-        } else {
-          setRole((data as string) ?? null);
-        }
-      } catch {
-        if (!cancelled) setRole(null);
-      }
-    })();
-    return () => { cancelled = true; };
-  }, [session]);
-
   async function logout() {
-    await supabase.auth.signOut();
+    await signOut();
     window.location.href = "/";
   }
-
-  const bg = solid || scrolled ? "bg-[#0d0f14]/90 backdrop-blur-md border-b border-white/10" : "bg-transparent";
+  const bg = solid || scrolled ? "bg-[#07030d]/90 backdrop-blur-md border-b border-gold-400/30" : "bg-transparent";
   const item = "block px-4 py-2 text-slate-200 hover:bg-white/10";
   return (
     <header className={`${solid ? "sticky" : "fixed"} inset-x-0 top-0 z-50 transition-colors duration-300 ${bg}`}>
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-3">
-        <Link href="/" aria-label="re:Invent home"><Logo /></Link>
+        <Link href="/" aria-label="re:Invent Mysuru home"><Logo /></Link>
         <nav className="flex items-center gap-3 text-sm sm:gap-6">
           <Link href="/#plan" className="hidden text-slate-200 hover:text-white lg:block">Plan your visit</Link>
-          <Link href="/#agenda" className="hidden text-slate-200 hover:text-white lg:block">Agenda</Link>
+          <Link href="/#cities" className="hidden text-slate-200 hover:text-white lg:block">The cities</Link>
           <div className="relative">
             <button onClick={() => { setMenu(!menu); setProfile(false); }} className="flex items-center gap-1 text-slate-200 hover:text-white" aria-expanded={menu}>
               Menu <span className={`text-xs transition ${menu ? "rotate-180" : ""}`}>▾</span>
@@ -100,7 +79,7 @@ export default function SiteNav({ solid = false }: { solid?: boolean }) {
           ) : (
             <Link href="/status" className="hidden text-slate-200 hover:text-white sm:block">Log in</Link>
           )}
-          <Link href="/register" className="rounded-full bg-[#02040c] px-5 py-2.5 font-semibold ring-1 ring-white/25 transition hover:ring-white/60">Register now</Link>
+          <Link href="/register" className="rounded-full bg-gradient-to-r from-neon-500 to-gold-400 px-5 py-2.5 font-bold text-black shadow-[0_0_18px_rgba(255,31,142,.45)] transition hover:brightness-110">Register now</Link>
         </nav>
       </div>
     </header>

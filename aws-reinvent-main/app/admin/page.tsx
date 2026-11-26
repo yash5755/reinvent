@@ -6,7 +6,7 @@ import { QRCodeSVG } from "qrcode.react";
 import SiteNav from "@/components/SiteNav";
 import OtpLogin from "@/components/OtpLogin";
 import { useSession } from "@/components/useSession";
-import { supabase } from "@/lib/supabase";
+import { api, errMsg } from "@/lib/api";
 import QrScanner from "@/components/QrScanner";
 import ScanRecords from "@/components/ScanRecords";
 
@@ -72,6 +72,8 @@ export default function AdminPage() {
   const [rows, setRows] = useState<Row[]>([]);
   const [mods, setMods] = useState<Mod[]>([]);
   const [modEmail, setModEmail] = useState("");
+  const [settings, setSettings] = useState<{ applications_open: boolean; whatsapp_group_url: string } | null>(null);
+  const [waDraft, setWaDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [filter, setFilter] = useState("all");
   const [q, setQ] = useState("");
@@ -99,29 +101,33 @@ export default function AdminPage() {
   }
 
   const loadMods = useCallback(async () => {
-    const { data, error } = await supabase.rpc("list_moderators");
-    if (error) return toast.error(error.message);
-    setMods((data ?? []) as Mod[]);
+    try {
+      const r = await api<{ moderators: Mod[] }>("/admin/moderators");
+      setMods(r.moderators ?? []);
+    } catch (e) { toast.error(errMsg(e)); }
+  }, []);
+
+  const loadSettings = useCallback(async () => {
+    try {
+      const r = await api<{ applications_open: boolean; whatsapp_group_url: string }>("/admin/settings");
+      setSettings(r);
+      setWaDraft(r.whatsapp_group_url ?? "");
+    } catch (e) { toast.error(errMsg(e)); }
   }, []);
 
   const loadRows = useCallback(async () => {
-    const res = await supabase.from("applications").select("*").order("submitted_at", { ascending: false });
-    if (res.error) return toast.error(res.error.message);
-    setRows(res.data as Row[]);
+    try {
+      const r = await api<{ applications: Row[] }>("/staff/applications");
+      setRows(r.applications ?? []);
+    } catch (e) { toast.error(errMsg(e)); }
   }, []);
 
   async function decide(id: string, decision: "accepted" | "rejected") {
     if (decidingId) return;
     setDecidingId(id);
     try {
-      console.log(`[Admin] Calling review_application: app_id=${id}, new_status=${decision}`);
-      const { error } = await supabase.rpc("review_application", { app_id: id, new_status: decision, note: null });
-      if (error) {
-        console.error("[Admin] review_application error:", error);
-        toast.error(`Action failed: ${error.message || `Failed to mark ${decision}`}`, { duration: 7000 });
-        return;
-      }
-      toast.success(decision === "accepted" ? "Application approved & pass generated!" : "Application rejected");
+      await api(`/staff/applications/${id}/review`, { method: "POST", body: { status: decision } });
+      toast.success(decision === "accepted" ? "Approved. Pass generated and confirmation email sent." : "Rejected. Applicant notified by email.");
       await loadRows();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Unexpected error during review";
@@ -133,10 +139,11 @@ export default function AdminPage() {
   }
 
   async function generatePass(appId: string) {
-    const { data, error } = await supabase.rpc("generate_missing_pass", { app_id: appId });
-    if (error) return toast.error(error.message);
-    toast.success(`Pass generated: ${data}`);
-    loadRows();
+    try {
+      const r = await api<{ attendee_id: string }>(`/staff/applications/${appId}/pass`, { method: "POST" });
+      toast.success(`Pass generated: ${r.attendee_id}`);
+      loadRows();
+    } catch (e) { toast.error(errMsg(e)); }
   }
 
   useEffect(() => {
@@ -144,56 +151,55 @@ export default function AdminPage() {
       setRole(null);
       return;
     }
-    let cancelled = false;
-    (async () => {
-      try {
-        const { data, error } = await supabase.rpc("my_role");
-        if (cancelled) return;
-        if (error || !data) {
-          setRole(null);
-          return;
-        }
-        const userRole = (data as string) ?? null;
-        setRole(userRole);
-        if (userRole === "admin") {
-          loadRows();
-          loadMods();
-        }
-      } catch {
-        if (!cancelled) setRole(null);
-      }
-    })();
-    return () => { cancelled = true; };
-  }, [session, loadMods, loadRows]);
+    // The role comes with the session (the server re-checks it on every request).
+    const userRole = session.user.role;
+    setRole(userRole);
+    if (userRole === "admin") {
+      loadRows();
+      loadMods();
+      loadSettings();
+    }
+  }, [session, loadMods, loadRows, loadSettings]);
+
+  async function saveSettings(patch: { applications_open?: boolean; whatsapp_group_url?: string }) {
+    try {
+      const r = await api<{ applications_open: boolean; whatsapp_group_url: string }>("/admin/settings", { method: "PATCH", body: patch });
+      setSettings(r);
+      toast.success("Settings saved");
+    } catch (e) { toast.error(errMsg(e)); }
+  }
 
   async function addMod(e: React.FormEvent) {
     e.preventDefault();
     const email = modEmail.trim();
     if (!email) return;
     setBusy(true);
-    const { error } = await supabase.rpc("add_moderator", { p_email: email });
+    try {
+      await api("/admin/moderators", { method: "POST", body: { email } });
+      toast.success("Moderator added. They can sign in with an email code.");
+      setModEmail("");
+      loadMods();
+    } catch (err) { toast.error(errMsg(err)); }
     setBusy(false);
-    if (error) return toast.error(error.message);
-    toast.success("Moderator added");
-    setModEmail("");
-    loadMods();
   }
 
   async function removeMod(id: string, email: string) {
     if (!confirm(`Remove ${email} as a moderator?`)) return;
-    const { error } = await supabase.rpc("remove_moderator", { p_user_id: id });
-    if (error) return toast.error(error.message);
-    toast.success("Moderator removed");
-    loadMods();
+    try {
+      await api(`/admin/moderators/${id}`, { method: "DELETE" });
+      toast.success("Moderator removed");
+      loadMods();
+    } catch (err) { toast.error(errMsg(err)); }
   }
 
   async function backfillPasses() {
     setBusy(true);
-    const { data, error } = await supabase.rpc("backfill_attendee_passes");
+    try {
+      const r = await api<{ count: number }>("/admin/backfill-passes", { method: "POST" });
+      toast.success(`Generated passes for ${r.count} attendee(s)`);
+      loadRows();
+    } catch (err) { toast.error(errMsg(err)); }
     setBusy(false);
-    if (error) return toast.error(error.message);
-    toast.success(`Generated passes for ${data} attendee(s)`);
-    loadRows();
   }
 
   const count = (s: string) => rows.filter((r) => r.status === s).length;
@@ -281,7 +287,7 @@ export default function AdminPage() {
         {r.status === "accepted" ? (
           r.attendee_id ? (
             <div className="flex items-center gap-1.5">
-              <span className="rounded border border-fuchsia-500/30 bg-fuchsia-500/10 px-2 py-0.5 font-mono text-xs font-bold text-fuchsia-300">
+              <span className="rounded border border-gold-500/30 bg-gold-500/10 px-2 py-0.5 font-mono text-xs font-bold text-gold-300">
                 {r.attendee_id}
               </span>
               <button
@@ -355,7 +361,7 @@ export default function AdminPage() {
           {role === "admin" ? (
             <div>
               <h1 className="text-2xl font-bold">Admin Portal</h1>
-              <p className="text-xs text-slate-400">AWS re:Invent Party Mysore Staff Console</p>
+              <p className="text-xs text-slate-400">re:Invent Mysuru Staff Console</p>
             </div>
           ) : <span />}
           {role === "admin" && activeTab === "overview" && (
@@ -460,12 +466,12 @@ export default function AdminPage() {
                   </div>
 
                   {/* Attendee Pass Management Section */}
-                  <section className="rounded-xl border border-fuchsia-500/30 bg-panel/80 p-5">
+                  <section className="rounded-xl border border-gold-500/30 bg-panel/80 p-5">
                     <div className="flex flex-wrap items-center justify-between gap-4">
                       <div>
                         <h2 className="text-base font-semibold text-white">Attendee Pass System</h2>
                         <p className="mt-0.5 text-xs text-slate-400">
-                          Total passes generated: <span className="font-mono font-bold text-fuchsia-300">{passesIssued}</span>.
+                          Total passes generated: <span className="font-mono font-bold text-gold-300">{passesIssued}</span>.
                           {acceptedMissingPasses > 0 ? (
                             <span className="ml-1 text-yellow-300">
                               ({acceptedMissingPasses} accepted applicant(s) lack an attendee pass)
@@ -519,10 +525,28 @@ export default function AdminPage() {
                     </div>
                   </div>
 
+                  {/* Event settings */}
+                  <section className="rounded-xl border border-line bg-panel p-4">
+                    <h2 className="text-sm font-semibold">Event settings</h2>
+                    {settings ? (
+                      <div className="mt-3 space-y-4">
+                        <label className="flex items-center gap-3 text-sm">
+                          <input type="checkbox" checked={settings.applications_open} onChange={(e) => saveSettings({ applications_open: e.target.checked })} />
+                          <span>Registration is <b className={settings.applications_open ? "text-green-400" : "text-red-400"}>{settings.applications_open ? "open" : "closed"}</b></span>
+                        </label>
+                        <form className="flex flex-wrap gap-3" onSubmit={(e) => { e.preventDefault(); saveSettings({ whatsapp_group_url: waDraft.trim() }); }}>
+                          <input className="min-w-56 flex-1 rounded-lg border border-line bg-ink px-3 py-2 text-sm" placeholder="WhatsApp group link (https://chat.whatsapp.com/...)" value={waDraft} onChange={(e) => setWaDraft(e.target.value)} />
+                          <button className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-black">Save link</button>
+                        </form>
+                        <p className="text-xs text-slate-400">The link is shown only to confirmed attendees on their status page.</p>
+                      </div>
+                    ) : <p className="mt-2 text-xs text-slate-400">Loading...</p>}
+                  </section>
+
                   {/* Moderators section */}
                   <section className="rounded-xl border border-line bg-panel p-4">
                     <h2 className="text-sm font-semibold">Moderators</h2>
-                    <p className="mt-1 text-xs text-slate-400">The person must log in once on the registration page before you can add them.</p>
+                    <p className="mt-1 text-xs text-slate-400">Moderators sign in with an email code, no prior sign-in needed.</p>
                     <form onSubmit={addMod} className="mt-3 flex flex-wrap gap-3">
                       <input type="email" required className="min-w-56 flex-1 rounded-lg border border-line bg-ink px-3 py-2 text-sm" placeholder="moderator@email.com" value={modEmail} onChange={(e) => setModEmail(e.target.value)} />
                       <button disabled={busy} className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{busy ? "Adding..." : "Add moderator"}</button>
@@ -618,7 +642,7 @@ export default function AdminPage() {
               {/* Modal for previewing Attendee Pass & QR */}
               {previewPass && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-                  <div className="w-full max-w-sm rounded-2xl border border-fuchsia-500/30 bg-[#0d0f14] p-6 shadow-2xl">
+                  <div className="w-full max-w-sm rounded-2xl border border-gold-500/30 bg-[#0d0f14] p-6 shadow-2xl">
                     <div className="flex items-center justify-between border-b border-white/10 pb-3">
                       <div>
                         <h3 className="font-semibold text-white">Attendee Pass Preview</h3>
@@ -636,7 +660,7 @@ export default function AdminPage() {
                       <div className="rounded-xl border border-white/20 bg-white p-3.5 shadow-md">
                         <QRCodeSVG value={previewPass.attendee_id || ""} size={160} level="H" />
                       </div>
-                      <div className="mt-4 rounded-lg border border-fuchsia-500/30 bg-fuchsia-500/10 px-3 py-1 font-mono text-base font-bold text-fuchsia-300">
+                      <div className="mt-4 rounded-lg border border-gold-500/30 bg-gold-500/10 px-3 py-1 font-mono text-base font-bold text-gold-300">
                         {previewPass.attendee_id}
                       </div>
                       <div className="mt-4 space-y-1 text-xs">
