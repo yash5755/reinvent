@@ -29,10 +29,15 @@ data "aws_iam_policy_document" "github_assume" {
       variable = "token.actions.githubusercontent.com:aud"
       values   = ["sts.amazonaws.com"]
     }
+    # Only the main branch of this repository can deploy. GitHub may send the subject in the
+    # classic form (repo:owner/name:...) or with immutable IDs (repo:owner@123/name@456:...).
     condition {
-      test     = "StringEquals"
+      test     = "StringLike"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${var.github_repository}:ref:refs/heads/main"] # only the main branch can deploy
+      values = [
+        "repo:${var.github_repository}:ref:refs/heads/main",
+        "repo:${split("/", var.github_repository)[0]}@*/${split("/", var.github_repository)[1]}@*:ref:refs/heads/main",
+      ]
     }
   }
 }
