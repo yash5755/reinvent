@@ -139,6 +139,19 @@ export default function AdminPage() {
     }
   }
 
+  async function removeApplication(r: Row) {
+    if (decidingId) return;
+    const ok = confirm(`Delete the registration of ${r.full_name} (${r.email})?\n\nThis removes their details, attendee pass and check-ins. They can register again. This cannot be undone.`);
+    if (!ok) return;
+    setDecidingId(r.id);
+    try {
+      await api(`/staff/applications/${r.id}`, { method: "DELETE" });
+      toast.success(`Deleted ${r.full_name}'s registration`);
+      await loadRows();
+    } catch (err) { toast.error(errMsg(err)); }
+    finally { setDecidingId(null); }
+  }
+
   async function generatePass(appId: string) {
     try {
       const r = await api<{ attendee_id: string }>(`/staff/applications/${appId}/pass`, { method: "POST" });
@@ -329,6 +342,12 @@ export default function AdminPage() {
         ) : (
           <span className="text-xs text-slate-500">—</span>
         )}
+      </td>
+      <td className="px-4 py-3 whitespace-nowrap">
+        <button type="button" disabled={decidingId === r.id} onClick={() => removeApplication(r)}
+          className="rounded-lg border border-red-500/50 px-2.5 py-1 text-xs font-semibold text-red-300 hover:bg-red-500/10 disabled:opacity-50" title="Delete this registration">
+          🗑 Delete
+        </button>
       </td>
     </tr>
   );
@@ -612,17 +631,17 @@ export default function AdminPage() {
                     <table className="w-full text-left text-sm">
                       <thead className="bg-panel text-xs uppercase text-slate-400">
                         <tr>
-                          {["Applicant", "Status", "Review Actions", "Pass / QR", "Phone", "College", "Builder ID", "Food", "Year & Branch", "City", "Checked In"].map((h) => (
+                          {["Applicant", "Status", "Review Actions", "Pass / QR", "Phone", "College", "Builder ID", "Food", "Year & Branch", "City", "Checked In", "Delete"].map((h) => (
                             <th key={h} className="px-4 py-3 whitespace-nowrap">{h}</th>
                           ))}
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-line">
-                        {toReview.length > 0 && <tr><td colSpan={11} className="bg-panel px-4 py-2 text-xs font-semibold uppercase tracking-wide text-yellow-300">To review ({toReview.length})</td></tr>}
+                        {toReview.length > 0 && <tr><td colSpan={12} className="bg-panel px-4 py-2 text-xs font-semibold uppercase tracking-wide text-yellow-300">To review ({toReview.length})</td></tr>}
                         {toReview.map(renderRow)}
-                        {reviewed.length > 0 && <tr><td colSpan={11} className="border-t-2 border-accent bg-panel px-4 py-2 text-xs font-semibold uppercase tracking-wide text-slate-400">Already reviewed ({reviewed.length})</td></tr>}
+                        {reviewed.length > 0 && <tr><td colSpan={12} className="border-t-2 border-accent bg-panel px-4 py-2 text-xs font-semibold uppercase tracking-wide text-slate-400">Already reviewed ({reviewed.length})</td></tr>}
                         {reviewed.map(renderRow)}
-                        {shown.length === 0 && <tr><td colSpan={11} className="px-4 py-8 text-center text-slate-400">No applications.</td></tr>}
+                        {shown.length === 0 && <tr><td colSpan={12} className="px-4 py-8 text-center text-slate-400">No applications.</td></tr>}
                       </tbody>
                     </table>
                   </div>

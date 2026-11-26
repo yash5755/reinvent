@@ -151,3 +151,21 @@ export const sendDecisionEmail = (app, decision) => {
   }
   return Promise.resolve({ success: true, skipped: true });
 };
+
+export const sendModeratorInviteEmail = (to) =>
+  send({
+    to,
+    subject: "You're a check-in moderator for re:Invent Mysuru",
+    text: `You have been added as a check-in moderator for ${EVENT_NAME}. Sign in at ${SITE_URL()}/moderator with this email address; we will email you a 6-digit code.`,
+    html: shell(
+      "You're on the check-in team 🎟️",
+      `<p style="font-size:14px;line-height:1.6;margin:0 0 12px;">The organisers added <b>${escapeHtml(to)}</b> as a <b>check-in moderator</b> for the ${escapeHtml(EVENT_NAME)}.</p>
+       <p style="font-size:14px;line-height:1.6;margin:0 0 6px;">What you can do:</p>
+       <ul style="font-size:14px;line-height:1.6;margin:0 0 12px;padding-left:18px;">
+         <li>Scan attendee QR passes at the check-in points the admin opens (entry, swag and more)</li>
+         <li>See the scan records for those points</li>
+       </ul>
+       <p style="font-size:14px;line-height:1.6;margin:0;">To sign in, open the link below and enter this email address. We will email you a 6-digit code, no password needed.</p>
+       ${button(`${SITE_URL()}/moderator`, "Open the check-in console")}`
+    ),
+  });

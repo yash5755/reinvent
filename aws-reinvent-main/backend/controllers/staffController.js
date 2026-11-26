@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { Application, CheckIn, Checkpoint, Decision, ScanEvent, User, getSettings } from "../models/index.js";
-import { sendDecisionEmail } from "../utils/emailService.js";
+import { sendDecisionEmail, sendModeratorInviteEmail } from "../utils/emailService.js";
 import { newAttendeeId, sha256 } from "../utils/security.js";
 import { adminEmails } from "../middlewares/auth.js";
 
@@ -53,6 +53,20 @@ export const review = async (req, res) => {
     sendDecisionEmail(app.toJSON(), status).catch((e) => console.error("decision email failed:", e.message));
   }
   res.json({ success: true, application: app.toJSON() });
+};
+
+/** Admin: permanently delete a registration and its check-ins (the person can register again). */
+export const deleteApplication = async (req, res) => {
+  const app = await Application.findById(req.params.id);
+  if (!app) return res.status(404).json({ success: false, message: "Application not found" });
+  await Promise.all([
+    CheckIn.deleteMany({ application: app._id }),
+    Decision.deleteMany({ application: app._id }),
+    ScanEvent.updateMany({ application: app._id }, { $unset: { application: 1 } }),
+  ]);
+  await app.deleteOne();
+  console.log(JSON.stringify({ t: new Date().toISOString(), event: "application.deleted", by: String(req.user._id), attendee_id: app.attendee_id ?? null }));
+  res.json({ success: true });
 };
 
 export const generatePass = async (req, res) => {
@@ -273,8 +287,12 @@ export const addModerator = async (req, res) => {
   for (const email of list) {
     if (admins.has(email)) { skipped.push(email); continue; }
     // They can sign in with an email code straight away; no prior sign-in needed.
-    await User.findOneAndUpdate({ email }, { $set: { role: "moderator" } }, { upsert: true });
+    const before = await User.findOneAndUpdate({ email }, { $set: { role: "moderator" } }, { upsert: true });
     added.push(email);
+    // Notify only people who were not already moderators. A mail failure never blocks the change.
+    if (before?.role !== "moderator") {
+      sendModeratorInviteEmail(email).catch((e) => console.error("moderator invite email failed:", e.message));
+    }
   }
   res.json({ success: true, added, skipped });
 };

@@ -28,6 +28,7 @@ r.get("/staff/checkin-stats", requireStaff, staff.checkInStats);
 // ----- admin only: applicants, approve/reject, passes, staff, settings, check-in points -----
 r.get("/staff/applications", requireAdmin, staff.listApplications);
 r.post("/staff/applications/:id/review", requireAdmin, staff.review);
+r.delete("/staff/applications/:id", requireAdmin, staff.deleteApplication);
 r.post("/staff/applications/:id/pass", requireAdmin, staff.generatePass);
 r.post("/admin/backfill-passes", requireAdmin, staff.backfillPasses);
 r.get("/admin/moderators", requireAdmin, staff.listModerators);
