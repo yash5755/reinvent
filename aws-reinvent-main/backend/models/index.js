@@ -64,9 +64,32 @@ const decisionSchema = new Schema({
   decided_at: { type: Date, default: Date.now },
 });
 
+/* ---------- Check-in points created by the admin (Event entry, Swag, Lunch, ...) ---------- */
+const checkpointSchema = new Schema(
+  {
+    name: { type: String, required: true, trim: true, maxlength: 60 },
+    // Only active points are shown to moderators.
+    active: { type: Boolean, default: true },
+    // The entry point also sets application.checked_in_at (shown on passes and in the admin table).
+    is_entry: { type: Boolean, default: false },
+    created_by: { type: Schema.Types.ObjectId, ref: "User" },
+  },
+  { timestamps: true }
+);
+
+/* ---------- One record per attendee per check-in point (the unique index makes it atomic) ---------- */
+const checkInSchema = new Schema({
+  application: { type: Schema.Types.ObjectId, ref: "Application", required: true },
+  checkpoint: { type: Schema.Types.ObjectId, ref: "Checkpoint", required: true, index: true },
+  at: { type: Date, default: Date.now },
+  by: { type: Schema.Types.ObjectId, ref: "User" },
+});
+checkInSchema.index({ application: 1, checkpoint: 1 }, { unique: true });
+
 /* ---------- Every QR scan attempt ---------- */
 const scanEventSchema = new Schema({
   attendee_id: String,
+  checkpoint: { type: Schema.Types.ObjectId, ref: "Checkpoint", index: true },
   application: { type: Schema.Types.ObjectId, ref: "Application" },
   scanned_by: { type: Schema.Types.ObjectId, ref: "User" },
   scanned_at: { type: Date, default: Date.now, index: true },
@@ -89,6 +112,14 @@ export const Otp = model("Otp", otpSchema);
 export const Application = model("Application", applicationSchema);
 export const Decision = model("Decision", decisionSchema);
 export const ScanEvent = model("ScanEvent", scanEventSchema);
+export const Checkpoint = model("Checkpoint", checkpointSchema);
+export const CheckIn = model("CheckIn", checkInSchema);
+
+/** Makes sure the default "Event check-in" point exists (created once, on first start). */
+export const ensureDefaultCheckpoint = async () => {
+  if (await Checkpoint.exists({ is_entry: true })) return;
+  await Checkpoint.create({ name: "Event check-in", is_entry: true, active: true });
+};
 export const Setting = model("Setting", settingSchema);
 
 export const getSettings = async () =>

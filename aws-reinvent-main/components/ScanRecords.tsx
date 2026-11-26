@@ -8,6 +8,7 @@ export type ScanRecord = {
   event_id: string;
   scanned_at: string;
   scan_result: "checked_in" | "duplicate" | "invalid_qr" | "not_approved" | "error" | string;
+  checkpoint_name?: string | null;
   failure_reason: string | null;
   raw_payload_hash: string | null;
   scanner_user_id: string | null;
@@ -37,9 +38,11 @@ type CheckInStats = {
 
 interface ScanRecordsProps {
   onGoToScanner?: () => void;
+  /** Show only scans for this check-in point (all points when empty). */
+  checkpointId?: string;
 }
 
-export default function ScanRecords({ onGoToScanner }: ScanRecordsProps) {
+export default function ScanRecords({ onGoToScanner, checkpointId }: ScanRecordsProps) {
   const [records, setRecords] = useState<ScanRecord[]>([]);
   const [stats, setStats] = useState<CheckInStats | null>(null);
   const [loading, setLoading] = useState(true);
@@ -57,8 +60,8 @@ export default function ScanRecords({ onGoToScanner }: ScanRecordsProps) {
       setRefreshing(true);
 
       const [recordsRes, statsRes] = await Promise.all([
-        api<{ records: ScanRecord[] }>("/staff/scan-events?limit=1000"),
-        api<CheckInStats>("/staff/checkin-stats"),
+        api<{ records: ScanRecord[] }>(`/staff/scan-events?limit=1000${checkpointId ? `&checkpoint=${checkpointId}` : ""}`),
+        api<CheckInStats>(`/staff/checkin-stats${checkpointId ? `?checkpoint=${checkpointId}` : ""}`),
       ]);
       setRecords(recordsRes.records || []);
       setStats(statsRes);
@@ -69,7 +72,7 @@ export default function ScanRecords({ onGoToScanner }: ScanRecordsProps) {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [checkpointId]);
 
   useEffect(() => {
     loadData();
@@ -419,19 +422,20 @@ export default function ScanRecords({ onGoToScanner }: ScanRecordsProps) {
             <tr>
               <th className="px-4 py-3">Scan Time (IST)</th>
               <th className="px-4 py-3">Result</th>
+              <th className="px-4 py-3">Check-in point</th>
               <th className="px-4 py-3">Attendee ID</th>
               <th className="px-4 py-3">Attendee Name</th>
               <th className="px-4 py-3">Email</th>
               <th className="px-4 py-3">Builder ID</th>
               <th className="px-4 py-3">College / Organisation</th>
-              <th className="px-4 py-3">First Check-in Time</th>
+              <th className="px-4 py-3">Checked in at (this point)</th>
               <th className="px-4 py-3">Scanned By</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
             {loading ? (
               <tr>
-                <td colSpan={9} className="px-4 py-8 text-center text-slate-400">
+                <td colSpan={10} className="px-4 py-8 text-center text-slate-400">
                   <div className="flex items-center justify-center gap-2">
                     <span className="h-4 w-4 animate-spin rounded-full border-2 border-accent border-t-transparent" />
                     <span>Loading scan records...</span>
@@ -440,7 +444,7 @@ export default function ScanRecords({ onGoToScanner }: ScanRecordsProps) {
               </tr>
             ) : filteredRecords.length === 0 ? (
               <tr>
-                <td colSpan={9} className="px-4 py-12 text-center">
+                <td colSpan={10} className="px-4 py-12 text-center">
                   <p className="text-sm font-semibold text-slate-300">No scan records match the current filters.</p>
                   <p className="mt-1 text-xs text-slate-500">
                     Try adjusting your search query or filters above.
@@ -476,6 +480,7 @@ export default function ScanRecords({ onGoToScanner }: ScanRecordsProps) {
                     </div>
                   </td>
 
+                  <td className="px-4 py-3 whitespace-nowrap text-gold-300">{r.checkpoint_name || "—"}</td>
                   {/* Attendee ID */}
                   <td className="px-4 py-3 whitespace-nowrap">
                     {r.attendee_id ? (

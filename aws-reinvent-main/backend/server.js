@@ -7,6 +7,7 @@ import helmet from "helmet";
 import cookieParser from "cookie-parser";
 import { apiLimiter } from "./middlewares/rateLimiters.js";
 import routes from "./routes/index.js";
+import { ensureDefaultCheckpoint } from "./models/index.js";
 
 dotenv.config();
 
@@ -71,6 +72,7 @@ mongoose
     console.log("MongoDB connected");
     // Make sure unique indexes exist (idempotent).
     await Promise.all(Object.values(mongoose.models).map((m) => m.init().catch((e) => console.error("index init:", e.message))));
+    await ensureDefaultCheckpoint().catch((e) => console.error("default checkpoint:", e.message));
   })
   .catch((err) => {
     // Mongoose does not retry the first connection. Exit so the platform restarts us and alarms fire.

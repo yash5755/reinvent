@@ -3,6 +3,7 @@ import { z } from "zod";
 import { Otp, User } from "../models/index.js";
 import { sendOtpEmail } from "../utils/emailService.js";
 import { SESSION_COOKIE, cookieOptions, generateOtp, hashOtp, safeEqual } from "../utils/security.js";
+import { adminEmails, syncAdminRole } from "../middlewares/auth.js";
 
 const OTP_MAX_ATTEMPTS = 5;
 const OTP_RESEND_SECONDS = 60;
@@ -12,9 +13,6 @@ const SESSION_DAYS = parseInt(process.env.SESSION_DAYS || "7", 10);
 const emailSchema = z.string().trim().toLowerCase().email().max(254);
 const sendSchema = z.object({ email: emailSchema });
 const verifySchema = z.object({ email: emailSchema, otp: z.string().trim().regex(/^\d{6}$/) });
-
-const adminEmails = () =>
-  (process.env.ADMIN_EMAILS || "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean);
 
 const publicUser = (u) => ({ id: String(u._id), email: u.email, role: u.role });
 
@@ -71,10 +69,7 @@ export const verifyOtp = async (req, res) => {
   // Create the account on first sign-in. Emails in ADMIN_EMAILS become admins (the code just proved ownership).
   let user = await User.findOne({ email });
   if (!user) user = await User.create({ email, role: adminEmails().includes(email) ? "admin" : "attendee" });
-  else if (adminEmails().includes(email) && user.role !== "admin") {
-    user.role = "admin";
-    await user.save();
-  }
+  else user = await syncAdminRole(user);
 
   const token = jwt.sign({ sub: String(user._id) }, process.env.JWT_SECRET, { algorithm: "HS256", expiresIn: `${SESSION_DAYS}d` });
   res.cookie(SESSION_COOKIE, token, { ...cookieOptions(), maxAge: SESSION_DAYS * 864e5 });

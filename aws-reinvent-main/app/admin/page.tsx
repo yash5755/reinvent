@@ -7,8 +7,8 @@ import SiteNav from "@/components/SiteNav";
 import OtpLogin from "@/components/OtpLogin";
 import { useSession } from "@/components/useSession";
 import { api, errMsg } from "@/lib/api";
-import QrScanner from "@/components/QrScanner";
-import ScanRecords from "@/components/ScanRecords";
+import CheckInConsole from "@/components/CheckInConsole";
+import CheckpointManager from "@/components/CheckpointManager";
 
 type Row = {
   id: string;
@@ -172,12 +172,12 @@ export default function AdminPage() {
 
   async function addMod(e: React.FormEvent) {
     e.preventDefault();
-    const email = modEmail.trim();
-    if (!email) return;
+    const emails = modEmail.trim();
+    if (!emails) return;
     setBusy(true);
     try {
-      await api("/admin/moderators", { method: "POST", body: { email } });
-      toast.success("Moderator added. They can sign in with an email code.");
+      const r = await api<{ added: string[]; skipped: string[] }>("/admin/moderators", { method: "POST", body: { emails } });
+      toast.success(`${r.added.length} moderator(s) added. They sign in at /moderator with an email code.${r.skipped.length ? ` Skipped admin: ${r.skipped.join(", ")}` : ""}`);
       setModEmail("");
       loadMods();
     } catch (err) { toast.error(errMsg(err)); }
@@ -547,13 +547,15 @@ export default function AdminPage() {
                     ) : <p className="mt-2 text-xs text-slate-400">Loading...</p>}
                   </section>
 
+                  <CheckpointManager />
+
                   {/* Moderators section */}
                   <section className="rounded-xl border border-line bg-panel p-4">
-                    <h2 className="text-sm font-semibold">Moderators</h2>
-                    <p className="mt-1 text-xs text-slate-400">Moderators sign in with an email code, no prior sign-in needed.</p>
-                    <form onSubmit={addMod} className="mt-3 flex flex-wrap gap-3">
-                      <input type="email" required className="min-w-56 flex-1 rounded-lg border border-line bg-ink px-3 py-2 text-sm" placeholder="moderator@email.com" value={modEmail} onChange={(e) => setModEmail(e.target.value)} />
-                      <button disabled={busy} className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{busy ? "Adding..." : "Add moderator"}</button>
+                    <h2 className="text-sm font-semibold">Moderators (check-in only)</h2>
+                    <p className="mt-1 text-xs text-slate-400">Moderators can only scan QR passes at the check-in points you turn on, and see scan records. They cannot approve or reject. They sign in at <b>/moderator</b> with an email code. Paste one or many emails (comma or new line separated).</p>
+                    <form onSubmit={addMod} className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-start">
+                      <textarea required rows={3} className="min-w-0 flex-1 rounded-lg border border-line bg-ink px-3 py-2 text-[16px] sm:text-sm" placeholder={"member1@gmail.com\nmember2@gmail.com, member3@gmail.com"} value={modEmail} onChange={(e) => setModEmail(e.target.value)} />
+                      <button disabled={busy} className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-black disabled:opacity-50">{busy ? "Adding..." : "Add moderators"}</button>
                     </form>
                     <ul className="mt-4 divide-y divide-line text-sm">
                       {mods.map((m) => (
@@ -630,17 +632,14 @@ export default function AdminPage() {
               {/* TAB 3: QR SCANNER */}
               {activeTab === "scanner" && (
                 <div className="mt-6">
-                  <QrScanner
-                    staffEmail={session.user.email}
-                    onScanCompleted={() => loadRows()}
-                  />
+                  <CheckInConsole mode="scanner" staffEmail={session.user.email} />
                 </div>
               )}
 
               {/* TAB 4: SCAN RECORDS */}
               {activeTab === "records" && (
                 <div className="mt-6">
-                  <ScanRecords onGoToScanner={() => switchTab("scanner")} />
+                  <CheckInConsole mode="records" onGoToScanner={() => switchTab("scanner")} />
                 </div>
               )}
 

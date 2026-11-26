@@ -8,6 +8,8 @@ import { api, ApiError } from "@/lib/api";
 interface QrScannerProps {
   onScanCompleted?: (result: CheckInResultData) => void;
   staffEmail?: string;
+  /** Which check-in point this scan counts for (Event check-in, Swag, ...). */
+  checkpointId: string;
 }
 
 type CameraDevice = {
@@ -51,7 +53,7 @@ function playBeep(type: "success" | "warning" | "error") {
   }
 }
 
-export default function QrScanner({ onScanCompleted }: QrScannerProps) {
+export default function QrScanner({ onScanCompleted, checkpointId }: QrScannerProps) {
   const [isScanning, setIsScanning] = useState(false);
   const [cameras, setCameras] = useState<CameraDevice[]>([]);
   const [selectedCameraId, setSelectedCameraId] = useState<string>("");
@@ -139,7 +141,7 @@ export default function QrScanner({ onScanCompleted }: QrScannerProps) {
         let data: CheckInResultData | null = null;
         let error: ApiError | Error | null = null;
         try {
-          data = await api<CheckInResultData>("/staff/checkin", { method: "POST", body: { payload } });
+          data = await api<CheckInResultData>("/staff/checkin", { method: "POST", body: { payload, checkpoint_id: checkpointId } });
         } catch (e) {
           error = e instanceof Error ? e : new Error("Check-in failed");
         }
@@ -191,7 +193,7 @@ export default function QrScanner({ onScanCompleted }: QrScannerProps) {
         isProcessingRef.current = false;
       }
     },
-    [stopCamera, onScanCompleted]
+    [stopCamera, onScanCompleted, checkpointId]
   );
 
   // Start Camera

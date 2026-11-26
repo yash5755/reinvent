@@ -19,20 +19,24 @@ r.post("/auth/logout", auth.logout);
 r.post("/applications", requireAuth, registerLimiter, apps.create);
 r.get("/applications/me", requireAuth, apps.mine);
 
-// ----- staff (admin or moderator) -----
-r.get("/staff/applications", requireStaff, staff.listApplications);
-r.post("/staff/applications/:id/review", requireStaff, staff.review);
-r.post("/staff/applications/:id/pass", requireStaff, staff.generatePass);
+// ----- staff (admin or moderator): check-in only -----
+r.get("/staff/checkpoints", requireStaff, staff.listCheckpoints);
 r.post("/staff/checkin", requireStaff, staff.checkIn);
 r.get("/staff/scan-events", requireStaff, staff.scanEvents);
 r.get("/staff/checkin-stats", requireStaff, staff.checkInStats);
 
-// ----- admin only -----
+// ----- admin only: applicants, approve/reject, passes, staff, settings, check-in points -----
+r.get("/staff/applications", requireAdmin, staff.listApplications);
+r.post("/staff/applications/:id/review", requireAdmin, staff.review);
+r.post("/staff/applications/:id/pass", requireAdmin, staff.generatePass);
 r.post("/admin/backfill-passes", requireAdmin, staff.backfillPasses);
 r.get("/admin/moderators", requireAdmin, staff.listModerators);
 r.post("/admin/moderators", requireAdmin, staff.addModerator);
 r.delete("/admin/moderators/:id", requireAdmin, staff.removeModerator);
 r.get("/admin/settings", requireAdmin, staff.getAdminSettings);
 r.patch("/admin/settings", requireAdmin, staff.updateSettings);
+r.post("/admin/checkpoints", requireAdmin, staff.createCheckpoint);
+r.patch("/admin/checkpoints/:id", requireAdmin, staff.updateCheckpoint);
+r.delete("/admin/checkpoints/:id", requireAdmin, staff.deleteCheckpoint);
 
 export default r;
