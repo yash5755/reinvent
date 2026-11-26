@@ -184,7 +184,7 @@ export default function RegisterPage() {
         <section className="relative order-1 lg:order-none lg:col-span-3">
           <div className="rise bulbs relative rounded-3xl border border-white/10 bg-panel/90 p-5 backdrop-blur sm:p-9" style={{ animationDelay: "100ms" }}>
             <div className="mb-5 lg:hidden">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-neon-400">Free registration · {EVENT.dateLabel}</p>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-neon-400"><span className="whitespace-nowrap">Free registration · {EVENT.dateShort}</span></p>
               <h1 className="mt-1 font-display text-4xl uppercase leading-none tracking-wide">Claim your <span className="neon-gold">seat</span></h1>
             </div>
             <Stepper step={step} />

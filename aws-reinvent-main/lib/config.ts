@@ -3,7 +3,8 @@ export const EVENT = {
   name: "AWS re:Invent Watch & Build Party, Mysuru",
   short: "re:Invent Watch & Build Party Mysuru",
   tagline: "Watch re:Invent live with the builder community in Mysuru.",
-  dateLabel: "Fri, 4 December 2026",   // Mysuru date per the AWS Builder Center listing
+  dateLabel: "Fri, 4 December 2026",
+  dateShort: "Fri, 4 Dec 2026",       // used where space is tight (mobile badges)   // Mysuru date per the AWS Builder Center listing
   startISO: "2026-12-04T09:00:00+05:30", // TODO: confirm start time (matches first agenda item)
   timeLabel: "Time to be announced",   // TODO
   weekLabel: "Nov 30 to Dec 4, 2026",  // re:Invent week in Las Vegas

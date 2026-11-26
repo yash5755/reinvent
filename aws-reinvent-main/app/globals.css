@@ -2,7 +2,8 @@
 @tailwind components;
 @tailwind utilities;
 
-html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
+html { scroll-behavior: smooth; scroll-padding-top: 5rem; font-size: 14.5px; }
+@media (min-width: 640px) { html { font-size: 15px; } }
 
 /* Page-load entrance for hero content (staggered with inline animation-delay) */
 @keyframes rise { from { opacity: 0; transform: translateY(28px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }

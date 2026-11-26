@@ -42,7 +42,7 @@ export default function Home() {
         <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-4 pb-16 pt-24 sm:px-5 sm:pb-28 sm:pt-32 lg:grid-cols-12 lg:gap-12">
           <div className="lg:col-span-7">
             <p style={{ animationDelay: "100ms" }} className="rise mb-5 inline-flex items-center gap-2 rounded-full border border-gold-400/40 bg-black/50 px-3 py-1.5 text-[10px] uppercase tracking-[0.18em] text-gold-200 backdrop-blur sm:px-4 sm:text-xs sm:tracking-[0.25em]">
-              <span className="h-2 w-2 animate-pulse rounded-full bg-neon-500" /> Free registration · {EVENT.dateLabel}
+              <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-neon-500" /> <span className="whitespace-nowrap">Free registration · {EVENT.dateShort}</span>
             </p>
             <h1 style={{ animationDelay: "250ms" }} className="rise font-display text-[3.4rem] uppercase leading-[0.95] tracking-wide sm:text-8xl">
               <span className="block neon-pink animate-flicker">Las Vegas</span>
