@@ -11,7 +11,7 @@ on:
       - ".github/workflows/deploy.yml"
       - "!aws-reinvent-main/infra/**"
       - "!aws-reinvent-main/**/*.md"
-  workflow_dispatch:
+  workflow_dispatch: # or run it by hand: GitHub > Actions > Deploy to AWS > Run workflow
 
 permissions:
   id-token: write
