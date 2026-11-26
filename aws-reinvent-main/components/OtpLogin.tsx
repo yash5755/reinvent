@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { api, errMsg } from "@/lib/api";
 import { refreshSession } from "./useSession";
 
-const input = "w-full rounded-xl border border-white/15 bg-black/40 px-4 py-3 text-sm outline-none transition focus:border-gold-400 focus:shadow-[0_0_0_3px_rgba(255,199,46,.15)]";
+const input = "w-full min-w-0 rounded-xl border border-white/15 bg-black/40 px-4 py-3 text-[16px] outline-none sm:text-sm transition focus:border-gold-400 focus:shadow-[0_0_0_3px_rgba(255,199,46,.15)]";
 const btn = "btn-shine w-full rounded-xl bg-gradient-to-r from-neon-500 to-gold-400 px-4 py-3 text-sm font-bold uppercase tracking-wider text-black shadow-[0_0_20px_rgba(255,31,142,.35)] transition hover:brightness-110 disabled:opacity-50";
 
 export default function OtpLogin({ onDone, title = "Verify your email" }: { onDone: () => void; title?: string }) {
@@ -66,7 +66,7 @@ export default function OtpLogin({ onDone, title = "Verify your email" }: { onDo
 
   return (
     <div className="space-y-4">
-      <h2 className="font-display text-3xl uppercase tracking-wide">{title}</h2>
+      <h2 className="font-display text-2xl uppercase tracking-wide sm:text-3xl">{title}</h2>
       {!sent ? (
         <form onSubmit={send} className="space-y-3">
           <label className="block text-xs uppercase tracking-widest text-slate-400">Email address</label>
@@ -76,11 +76,11 @@ export default function OtpLogin({ onDone, title = "Verify your email" }: { onDo
         </form>
       ) : (
         <div className="space-y-3">
-          <p className="text-sm text-slate-300">Enter the 6-digit code sent to <b className="text-gold-300">{email}</b></p>
-          <input ref={codeRef} className={`${input} text-center font-display text-3xl tracking-[0.5em]`} inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="······" value={code} onChange={(e) => onCode(e.target.value)} />
+          <p className="break-words text-sm text-slate-300">Enter the 6-digit code sent to <b className="break-all text-gold-300">{email}</b></p>
+          <input ref={codeRef} className={`${input} text-center font-display text-3xl tracking-[0.35em] sm:tracking-[0.5em]`} inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="······" value={code} onChange={(e) => onCode(e.target.value)} />
           {devOtp && <p className="rounded-lg border border-dashed border-gold-400/50 bg-gold-400/10 p-2 text-center text-xs text-gold-200">Dev mode (no email configured): your code is <b>{devOtp}</b></p>}
           <button type="button" className={btn} disabled={busy || code.length !== 6} onClick={() => verify()}>{busy ? "Verifying..." : "Verify"}</button>
-          <div className="flex items-center justify-between text-xs text-slate-400">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
             <button type="button" className="underline hover:text-white" onClick={() => { setSent(false); setCode(""); }}>Use a different email</button>
             <button type="button" className="underline hover:text-white disabled:no-underline disabled:opacity-50" disabled={wait > 0 || busy} onClick={() => send()}>{wait > 0 ? `Resend in ${wait}s` : "Resend code"}</button>
           </div>

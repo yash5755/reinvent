@@ -19,7 +19,7 @@ type Form = {
 };
 const EMPTY: Form = { full_name: "", phone: "", city: "Mysuru", college: "", year_of_study: "", branch: "", builder_id: "", food_preference: "", consent: false };
 
-const field = "w-full rounded-xl border bg-black/40 px-4 py-3 text-sm outline-none transition placeholder:text-slate-500 focus:border-gold-400 focus:shadow-[0_0_0_3px_rgba(255,199,46,.15)]";
+const field = "w-full min-w-0 rounded-xl border bg-black/40 px-3.5 py-3 text-[16px] outline-none sm:px-4 sm:text-sm transition placeholder:text-slate-500 focus:border-gold-400 focus:shadow-[0_0_0_3px_rgba(255,199,46,.15)]";
 
 /** Validation rules mirror the server (zod). */
 function validate(f: Form): Partial<Record<keyof Form, string>> {
@@ -133,11 +133,11 @@ export default function RegisterPage() {
     <>
       <SiteNav solid />
       <main className="relative mx-auto grid max-w-6xl gap-8 overflow-x-clip px-4 py-8 sm:px-5 sm:py-12 lg:grid-cols-5 lg:gap-10">
-        <div className="pointer-events-none absolute -left-24 top-20 h-80 w-80 rounded-full bg-neon-500/10 blur-3xl" />
-        <div className="pointer-events-none absolute -right-24 top-60 h-80 w-80 rounded-full bg-gold-400/10 blur-3xl" />
+        <div className="pointer-events-none absolute left-0 top-20 hidden h-80 w-80 -translate-x-1/3 rounded-full bg-neon-500/10 blur-3xl lg:block" />
+        <div className="pointer-events-none absolute right-0 top-60 hidden h-80 w-80 translate-x-1/3 rounded-full bg-gold-400/10 blur-3xl lg:block" />
 
         {/* LEFT: event info */}
-        <aside className="relative order-2 space-y-6 lg:order-none lg:col-span-2">
+        <aside className="relative order-2 min-w-0 space-y-6 lg:order-none lg:col-span-2">
           <div className="rise hidden lg:block" style={{ animationDelay: "50ms" }}>
             <p className="text-xs font-semibold uppercase tracking-[0.3em] text-neon-400">Free registration</p>
             <h1 className="mt-2 font-display text-4xl uppercase leading-none tracking-wide sm:text-5xl">Claim your <span className="neon-gold">seat</span></h1>
@@ -158,7 +158,7 @@ export default function RegisterPage() {
 
           <div className="rise rounded-2xl border border-gold-400/30 bg-panel p-5" style={{ animationDelay: "250ms" }}>
             <p className="text-xs font-semibold uppercase tracking-[0.25em] text-gold-300">Every participant gets</p>
-            <p className="mt-2 font-display text-5xl leading-none text-sunset">$25 AWS credits</p>
+            <p className="mt-2 font-display text-4xl leading-none text-sunset sm:text-5xl">$25 AWS credits</p>
             <ul className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1.5 text-sm text-slate-300">
               {["Premium AWS pen", "PopSocket", "Sticker sheet", "Stickers", "More pens"].map((s) => (
                 <li key={s} className="flex items-center gap-2"><span className="text-gold-400">♦</span>{s}</li>
@@ -181,7 +181,7 @@ export default function RegisterPage() {
         </aside>
 
         {/* RIGHT */}
-        <section className="relative order-1 lg:order-none lg:col-span-3">
+        <section className="relative order-1 min-w-0 lg:order-none lg:col-span-3">
           <div className="rise bulbs relative rounded-3xl border border-white/10 bg-panel/90 p-5 backdrop-blur sm:p-9" style={{ animationDelay: "100ms" }}>
             <div className="mb-5 lg:hidden">
               <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-neon-400"><span className="whitespace-nowrap">Free registration · {EVENT.dateShort}</span></p>
@@ -211,14 +211,14 @@ export default function RegisterPage() {
               ) : (
                 <form onSubmit={submit} className="space-y-5" noValidate>
                   <div className="flex items-end justify-between gap-3">
-                    <h2 className="font-display text-3xl uppercase tracking-wide">Step 2: Your details</h2>
-                    <span className="text-xs text-slate-400">{filled}/9 done</span>
+                    <h2 className="min-w-0 font-display text-2xl uppercase tracking-wide sm:text-3xl">Step 2: Your details</h2>
+                    <span className="shrink-0 text-xs text-slate-400">{filled}/9 done</span>
                   </div>
                   <div className="h-1.5 overflow-hidden rounded bg-white/10"><div className="h-full rounded bg-gradient-to-r from-neon-500 to-gold-400 transition-all duration-500" style={{ width: `${(filled / 9) * 100}%` }} /></div>
 
                   <Field label="Email" hint={<>Verified and locked. Not you? <button type="button" className="text-gold-300 underline" onClick={() => signOut()}>Use a different email</button></>}>
                     <div className="relative">
-                      <input className={`${field} cursor-not-allowed select-none border-green-500/40 bg-green-500/5 pr-28 text-slate-300`} value={session.user.email} readOnly disabled aria-readonly="true" tabIndex={-1} />
+                      <input className={`${field} cursor-not-allowed select-none border-green-500/40 bg-green-500/5 pr-[6.5rem] text-slate-300`} value={session.user.email} readOnly disabled aria-readonly="true" tabIndex={-1} />
                       <span className="pointer-events-none absolute right-3 top-1/2 inline-flex -translate-y-1/2 items-center gap-1 rounded-full bg-green-500/15 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-green-300">🔒 Verified</span>
                     </div>
                   </Field>
@@ -257,7 +257,7 @@ export default function RegisterPage() {
                       {([["Veg", "🥗", "border-green-500 bg-green-500/15 text-green-200"], ["Non-veg", "🍗", "border-red-500 bg-red-500/15 text-red-200"]] as const).map(([v, icon, on]) => (
                         <button key={v} type="button" role="radio" aria-checked={form.food_preference === v}
                           onClick={() => { set("food_preference", v); setTouched((t) => ({ ...t, food_preference: true })); }}
-                          className={`flex items-center justify-center gap-2 rounded-xl border-2 px-4 py-3 text-sm font-bold uppercase tracking-wider transition ${form.food_preference === v ? on : "border-white/15 text-slate-300 hover:border-gold-400/50"}`}>
+                          className={`flex min-w-0 items-center justify-center gap-1.5 rounded-xl border-2 px-2 py-3 text-xs font-bold uppercase transition sm:gap-2 sm:px-4 sm:text-sm sm:tracking-wider ${form.food_preference === v ? on : "border-white/15 text-slate-300 hover:border-gold-400/50"}`}>
                           <span className="text-lg">{icon}</span>{v}
                         </button>
                       ))}
