@@ -13,6 +13,7 @@ type App = {
   full_name: string;
   builder_id: string;
   college: string | null;
+  food_preference?: string | null;
   status: "pending" | "accepted" | "rejected";
   submitted_at: string;
   attendee_id: string | null;
@@ -134,6 +135,12 @@ export default function StatusPage() {
                       <div>
                         <dt className="text-xs text-slate-400">College / Organisation</dt>
                         <dd className="text-slate-300">{app.college}</dd>
+                      </div>
+                    )}
+                    {app.food_preference && (
+                      <div>
+                        <dt className="text-xs text-slate-400">Food preference</dt>
+                        <dd className="text-slate-300">{app.food_preference === "Veg" ? "🥗 Veg" : "🍗 Non-veg"}</dd>
                       </div>
                     )}
                   </dl>

@@ -64,7 +64,7 @@ export function DayTabs() {
 
         {/* Photo with crossfade and neon frame */}
         <div className="lg:sticky lg:top-24 lg:col-span-5">
-          <div className={`relative aspect-[4/5] overflow-hidden rounded-3xl transition-shadow duration-700 ${build ? "neon-box-pink" : "neon-box-gold"}`}>
+          <div className={`relative aspect-[4/3] overflow-hidden rounded-3xl lg:aspect-[4/5] transition-shadow duration-700 ${build ? "neon-box-pink" : "neon-box-gold"}`}>
             {([["build", IMG.dayBuild], ["lead", IMG.dayLead]] as const).map(([k, src]) => (
               <Photo key={k} src={src} alt={k === "build" ? "Builders working at a re:Invent session" : "Leaders at a re:Invent session"}
                 className={`absolute inset-0 h-full w-full transition-all duration-[900ms] ease-out ${tab === k ? "scale-100 opacity-100" : "scale-110 opacity-0"}`} />

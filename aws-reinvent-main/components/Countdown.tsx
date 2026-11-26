@@ -18,8 +18,8 @@ export default function Countdown({ iso }: { iso: string }) {
       <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.3em] text-gold-300">Doors open in</p>
       <div className="flex gap-3">
         {[["Days", d], ["Hours", h], ["Minutes", m]].map(([l, v]) => (
-          <div key={l as string} className="w-24 rounded-lg border border-gold-400/40 bg-black/60 py-3 text-center neon-box-gold">
-            <p className="font-display text-5xl leading-none neon-gold">{String(v).padStart(2, "0")}</p>
+          <div key={l as string} className="w-[5.25rem] rounded-lg sm:w-24 border border-gold-400/40 bg-black/60 py-3 text-center neon-box-gold">
+            <p className="font-display text-4xl leading-none neon-gold sm:text-5xl">{String(v).padStart(2, "0")}</p>
             <p className="mt-1 text-[10px] uppercase tracking-[0.25em] text-slate-300">{l}</p>
           </div>
         ))}

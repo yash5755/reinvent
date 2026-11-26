@@ -109,6 +109,12 @@ export const sendRegistrationEmail = (app) =>
     html: shell(
       "Registration received 🎟️",
       `<p style="font-size:14px;line-height:1.6;margin:0 0 12px;">Hi <b>${escapeHtml(app.full_name)}</b>, thanks for registering for the <b>${escapeHtml(EVENT_NAME)}</b>. Registration is free.</p>
+       <table style="width:100%;font-size:13px;color:#e8e1f2;border-collapse:collapse;margin:0 0 14px;">
+         <tr><td style="padding:4px 0;color:#8f84a3;">Email</td><td style="padding:4px 0;">${escapeHtml(app.email)}</td></tr>
+         <tr><td style="padding:4px 0;color:#8f84a3;">College</td><td style="padding:4px 0;">${escapeHtml(app.college || "-")}</td></tr>
+         <tr><td style="padding:4px 0;color:#8f84a3;">Food preference</td><td style="padding:4px 0;">${escapeHtml(app.food_preference || "-")}</td></tr>
+         <tr><td style="padding:4px 0;color:#8f84a3;">Status</td><td style="padding:4px 0;color:#ffd45c;font-weight:700;">Pending review</td></tr>
+       </table>
        <p style="font-size:14px;line-height:1.6;margin:0 0 12px;">We confirm seats in batches. Once you are confirmed you will get another email with your QR attendee pass. Every participant takes home <b style="color:#ffd45c;">$25 AWS credits</b> and a goodie bag.</p>
        ${button(`${SITE_URL()}/status`, "Check my status")}`
     ),
@@ -125,6 +131,7 @@ export const sendDecisionEmail = (app, decision) => {
         `<p style="font-size:14px;line-height:1.6;margin:0 0 14px;">Hi <b>${escapeHtml(app.full_name)}</b>, you are confirmed for the Mysuru Watch &amp; Build Party.</p>
          <div style="text-align:center;margin:18px 0;"><span style="display:inline-block;font-family:Consolas,monospace;font-size:22px;font-weight:800;color:#ffd45c;background:#1d0f2b;padding:10px 20px;border-radius:10px;border:1px dashed #ffc72e;">${escapeHtml(app.attendee_id)}</span></div>
          <p style="font-size:14px;line-height:1.6;margin:0 0 8px;">Open your QR pass on the status page and show it at the entrance. You can also print it.</p>
+         <p style="font-size:14px;line-height:1.6;margin:0 0 8px;">Food preference on file: <b>${escapeHtml(app.food_preference || "-")}</b>.</p>
          <p style="font-size:14px;line-height:1.6;margin:0;">Bring a charged laptop and your AWS Builder ID. See you there!</p>
          ${button(`${SITE_URL()}/status`, "Open my QR pass")}`
       ),

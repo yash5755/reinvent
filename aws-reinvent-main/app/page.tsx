@@ -17,7 +17,7 @@ import Swag from "@/components/Swag";
 import { DayTabs, FooterAccordion, InterestPicker, TestimonialCarousel } from "@/components/Interactive";
 import { CATALOG_URL, CITY_PHOTOS, EVENT, FAQS, IMG } from "@/lib/config";
 
-const H2 = "font-display text-4xl uppercase tracking-wide sm:text-6xl";
+const H2 = "font-display text-4xl uppercase leading-[1.05] tracking-wide sm:text-6xl";
 const EYEBROW = "text-xs font-semibold uppercase tracking-[0.3em]";
 
 const SUITS = [
@@ -39,22 +39,22 @@ export default function Home() {
         <div className="absolute inset-0 bg-gradient-to-r from-ink/95 via-ink/70 to-ink/40" />
         <div className="absolute inset-0 bg-[radial-gradient(700px_400px_at_85%_20%,rgba(255,31,142,.25),transparent_70%)]" />
         <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-ink to-transparent" />
-        <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-5 pb-28 pt-32 lg:grid-cols-12">
+        <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-4 pb-16 pt-24 sm:px-5 sm:pb-28 sm:pt-32 lg:grid-cols-12 lg:gap-12">
           <div className="lg:col-span-7">
-            <p style={{ animationDelay: "100ms" }} className="rise mb-5 inline-flex items-center gap-2 rounded-full border border-gold-400/40 bg-black/50 px-4 py-1.5 text-xs uppercase tracking-[0.25em] text-gold-200 backdrop-blur">
+            <p style={{ animationDelay: "100ms" }} className="rise mb-5 inline-flex items-center gap-2 rounded-full border border-gold-400/40 bg-black/50 px-3 py-1.5 text-[10px] uppercase tracking-[0.18em] text-gold-200 backdrop-blur sm:px-4 sm:text-xs sm:tracking-[0.25em]">
               <span className="h-2 w-2 animate-pulse rounded-full bg-neon-500" /> Free registration · {EVENT.dateLabel}
             </p>
-            <h1 style={{ animationDelay: "250ms" }} className="rise font-display text-6xl uppercase leading-[0.95] tracking-wide sm:text-8xl">
+            <h1 style={{ animationDelay: "250ms" }} className="rise font-display text-[3.4rem] uppercase leading-[0.95] tracking-wide sm:text-8xl">
               <span className="block neon-pink animate-flicker">Las Vegas</span>
-              <span className="block font-serif text-3xl normal-case italic text-gold-200 sm:text-5xl">comes to</span>
+              <span className="block font-serif text-2xl normal-case italic text-gold-200 sm:text-5xl">comes to</span>
               <span className="block neon-gold">Mysuru</span>
             </h1>
-            <p style={{ animationDelay: "450ms" }} className="rise mt-6 max-w-xl text-lg text-slate-200">
+            <p style={{ animationDelay: "450ms" }} className="rise mt-5 max-w-xl text-base text-slate-200 sm:mt-6 sm:text-lg">
               Can't be in Las Vegas for re:Invent? Watch the keynote, build hands-on with AWS and meet local builders at the Mysuru Watch &amp; Build Party. Vegas lights, New York hustle, Mysuru hospitality.
             </p>
-            <div style={{ animationDelay: "600ms" }} className="rise mt-8 flex flex-wrap gap-3">
-              <Link href="/register" className="rounded-full bg-gradient-to-r from-neon-500 to-gold-400 btn-shine px-8 py-3.5 text-sm font-bold uppercase tracking-wider text-black shadow-[0_0_24px_rgba(255,31,142,.5)] transition duration-300 hover:scale-105 hover:shadow-[0_0_36px_rgba(255,31,142,.8)]">Reserve your seat</Link>
-              <a href={CATALOG_URL} target="_blank" rel="noreferrer" className="rounded-full border border-gold-300/70 px-8 py-3.5 text-sm font-semibold uppercase tracking-wider text-gold-100 transition hover:bg-gold-400/10">Browse event catalog</a>
+            <div style={{ animationDelay: "600ms" }} className="rise mt-7 flex flex-col gap-3 sm:mt-8 sm:flex-row sm:flex-wrap">
+              <Link href="/register" className="rounded-full bg-gradient-to-r from-neon-500 to-gold-400 btn-shine px-8 py-3.5 text-center text-sm font-bold uppercase tracking-wider text-black shadow-[0_0_24px_rgba(255,31,142,.5)] transition duration-300 hover:scale-105 hover:shadow-[0_0_36px_rgba(255,31,142,.8)]">Reserve your seat</Link>
+              <a href={CATALOG_URL} target="_blank" rel="noreferrer" className="rounded-full border border-gold-300/70 px-8 py-3.5 text-center text-sm font-semibold uppercase tracking-wider text-gold-100 transition hover:bg-gold-400/10">Browse event catalog</a>
             </div>
             <Countdown iso={EVENT.startISO} />
           </div>
@@ -63,16 +63,16 @@ export default function Home() {
           <div className="lg:col-span-5">
             <div style={{ animationDelay: "500ms" }} className="rise mx-auto max-w-md"><div className="animate-float">
               <div className="ticket overflow-hidden rounded-2xl bg-gradient-to-br from-gold-300 via-gold-400 to-gold-500 text-black shadow-2xl">
-                <div className="flex items-center justify-between bg-black px-6 py-3">
+                <div className="flex items-center justify-between gap-3 bg-black px-4 py-3 sm:px-6">
                   <Logo />
-                  <span className="font-display text-xl tracking-widest text-gold-300">Boarding Pass</span>
+                  <span className="font-display text-base tracking-widest text-gold-300 sm:text-xl">Boarding Pass</span>
                 </div>
-                <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-6 pt-6">
-                  <div><p className="font-display text-5xl leading-none">LAS</p><p className="text-xs font-semibold uppercase">Las Vegas, NV</p></div>
+                <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 pt-5 sm:px-6 sm:pt-6">
+                  <div><p className="font-display text-4xl leading-none sm:text-5xl">LAS</p><p className="text-xs font-semibold uppercase">Las Vegas, NV</p></div>
                   <span className="text-3xl">✈</span>
-                  <div className="text-right"><p className="font-display text-5xl leading-none">MYS</p><p className="text-xs font-semibold uppercase">Mysuru, KA</p></div>
+                  <div className="text-right"><p className="font-display text-4xl leading-none sm:text-5xl">MYS</p><p className="text-xs font-semibold uppercase">Mysuru, KA</p></div>
                 </div>
-                <div className="mt-5 border-t-2 border-dashed border-black/40 px-6 py-5">
+                <div className="mt-5 border-t-2 border-dashed border-black/40 px-4 py-5 sm:px-6">
                   <dl className="grid grid-cols-2 gap-4 text-sm">
                     <div><dt className="text-[10px] font-bold uppercase tracking-widest opacity-70">Date</dt><dd className="font-semibold">{EVENT.dateLabel}</dd></div>
                     <div><dt className="text-[10px] font-bold uppercase tracking-widest opacity-70">Fare</dt><dd className="font-semibold">Free entry</dd></div>
@@ -90,7 +90,7 @@ export default function Home() {
       <Marquee items={["re:Invent Watch & Build Party", "Mysuru", EVENT.dateLabel, "Free registration", "$25 AWS credits for everyone", "Premium swag", "Limited seats"]} />
 
       {/* THREE CITIES */}
-      <section id="cities" className="relative mx-auto max-w-6xl px-5 py-24">
+      <section id="cities" className="relative mx-auto max-w-6xl px-4 py-16 sm:px-5 sm:py-24">
         <Reveal variant="blur">
           <p className={`${EYEBROW} text-neon-400`}>One night, three cities</p>
           <h2 className={`${H2} mt-3`}>From the Strip to the Palace City</h2>
@@ -103,7 +103,7 @@ export default function Home() {
           ] as const).map(([city, tag, body, photos, box, glow], i) => (
             <Reveal key={city} delay={i * 130} variant="zoom">
               <Tilt className={`group overflow-hidden rounded-2xl ${box}`}>
-                <div className="relative h-[26rem] overflow-hidden rounded-2xl bg-panel">
+                <div className="relative h-[22rem] overflow-hidden rounded-2xl bg-panel sm:h-[26rem]">
                   {photos.map((ph, k) => (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img key={ph.src} src={ph.src} alt={ph.alt} loading="lazy" decoding="async" style={{ objectPosition: ph.position }}
@@ -124,12 +124,12 @@ export default function Home() {
       </section>
 
       {/* POSTCARD REEL */}
-      <section aria-label="Photos of Las Vegas, New York and Mysuru" className="reel-wrap overflow-hidden pb-24">
+      <section aria-label="Photos of Las Vegas, New York and Mysuru" className="reel-wrap overflow-hidden pb-16 sm:pb-24">
         <div className="reel flex w-max gap-5 px-2.5">
           {[0, 1].map((dup) => (
             <div key={dup} className="flex shrink-0 gap-5" aria-hidden={dup === 1}>
               {[...CITY_PHOTOS.vegas, ...CITY_PHOTOS.nyc, ...CITY_PHOTOS.mysuru].map((ph) => (
-                <figure key={ph.src} className="group relative h-56 w-80 shrink-0 overflow-hidden rounded-xl ring-1 ring-gold-400/30 sm:h-64 sm:w-96">
+                <figure key={ph.src} className="group relative h-44 w-64 shrink-0 overflow-hidden rounded-xl ring-1 ring-gold-400/30 sm:h-64 sm:w-96">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={ph.src} alt={dup === 0 ? ph.alt : ""} loading="lazy" decoding="async" style={{ objectPosition: ph.position }} className="h-full w-full object-cover transition duration-700 group-hover:scale-110" />
                   <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 to-transparent p-3 text-xs text-slate-200 opacity-0 transition duration-500 group-hover:opacity-100">{ph.alt}</figcaption>
@@ -140,7 +140,7 @@ export default function Home() {
         </div>
       </section>
       {/* WATCH / BUILD / CONNECT / CELEBRATE */}
-      <section className="mx-auto max-w-6xl px-5 pb-24">
+      <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-5 sm:pb-16 sm:pb-24">
         <Reveal>
           <p className={`${EYEBROW} text-gold-300`}>What happens at the party</p>
           <h2 className={`${H2} mt-3`}>Deal yourself in</h2>
@@ -162,7 +162,7 @@ export default function Home() {
       <Swag />
 
       {/* THE LATEST */}
-      <section id="plan" className="mx-auto max-w-6xl px-5 pb-24">
+      <section id="plan" className="mx-auto max-w-6xl px-4 pb-16 sm:px-5 sm:pb-16 sm:pb-24">
         <Reveal><h2 className={H2}>Your table is waiting</h2></Reveal>
         <div className="mt-10 grid gap-6 md:grid-cols-3">
           {[
@@ -188,7 +188,7 @@ export default function Home() {
       </section>
 
       {/* WHY THIS WEEK MATTERS */}
-      <section id="about" className="mx-auto grid max-w-6xl gap-10 px-5 pb-24 lg:grid-cols-2">
+      <section id="about" className="mx-auto grid max-w-6xl gap-10 px-4 pb-16 sm:px-5 sm:pb-24 lg:grid-cols-2">
         <Reveal variant="left">
           <div className="relative overflow-hidden rounded-2xl ring-2 ring-gold-400/50">
             <a href="https://youtu.be/1BJO_jmXDFQ" target="_blank" rel="noopener noreferrer" className="group relative block aspect-video w-full"><img src="https://img.youtube.com/vi/1BJO_jmXDFQ/hqdefault.jpg" alt="re:Invent highlights" className="h-full w-full object-cover" /><span className="absolute bottom-4 left-4 flex h-12 w-12 items-center justify-center rounded-full bg-neon-500 text-white shadow-[0_0_20px_rgba(255,31,142,.8)] transition group-hover:scale-110">▶</span></a>
@@ -206,7 +206,7 @@ export default function Home() {
       </section>
 
       {/* SESSIONS AND TOPICS */}
-      <section className="mx-auto grid max-w-6xl gap-10 px-5 pb-24 lg:grid-cols-2">
+      <section className="mx-auto grid max-w-6xl gap-10 px-4 pb-16 sm:px-5 sm:pb-24 lg:grid-cols-2">
         <Reveal><h2 className={H2}>Get a look at this year's sessions and topics</h2></Reveal>
         <Reveal delay={120}>
           <p className="text-sm leading-relaxed text-slate-200">Over 1,200 sessions are now live across AI, security, migration, developer productivity, and more. Start favoriting the ones you don't want to miss. New sessions are added continuously.</p>
@@ -215,12 +215,12 @@ export default function Home() {
       </section>
 
       {/* BY THE NUMBERS */}
-      <section className="mx-auto max-w-6xl px-5 pb-24">
+      <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-5 sm:pb-16 sm:pb-24">
         <Reveal><h2 className={H2}>re:Invent by the numbers</h2></Reveal>
         <div className="mt-10 grid items-center gap-8 lg:grid-cols-2">
           <Reveal>
-            <div className="rounded-3xl border border-gold-400/40 bg-black/60 p-8 neon-box-gold">
-              <p className="font-display text-8xl leading-none text-sunset sm:text-9xl"><CountUp to={94} suffix="%" /></p>
+            <div className="rounded-3xl border border-gold-400/40 bg-black/60 p-6 neon-box-gold sm:p-8">
+              <p className="font-display text-7xl leading-none text-sunset sm:text-9xl"><CountUp to={94} suffix="%" /></p>
               <p className="mt-4 text-2xl font-medium">of attendees recommend re:Invent to a colleague</p>
             </div>
           </Reveal>
@@ -238,10 +238,10 @@ export default function Home() {
       </section>
 
       {/* TESTIMONIAL */}
-      <section className="mx-auto max-w-6xl px-5 pb-24"><Reveal><TestimonialCarousel /></Reveal></section>
+      <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-5 sm:pb-16 sm:pb-24"><Reveal><TestimonialCarousel /></Reveal></section>
 
       {/* A DAY AT RE:INVENT */}
-      <section className="mx-auto max-w-6xl px-5 pb-24">
+      <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-5 sm:pb-16 sm:pb-24">
         <Reveal>
           <h2 className={H2}>A day at re:Invent</h2>
           <p className="mb-8 mt-3 max-w-2xl text-lg text-slate-200">Five days, 2,200+ sessions, and countless opportunities to build your network. Here's what a single day looks like.</p>
@@ -250,7 +250,7 @@ export default function Home() {
       </section>
 
       {/* PALACE BANNER */}
-      <section className="relative mb-24 h-[34rem] overflow-hidden sm:h-[44rem]">
+      <section className="relative mb-16 h-[30rem] sm:mb-24 overflow-hidden sm:h-[44rem]">
         <ParallaxImage src={CITY_PHOTOS.mysuru[1].src} alt={CITY_PHOTOS.mysuru[1].alt} className="absolute inset-0" position="50% 62%" speed={0.12} scale={1.06} imgClassName="brightness-[1.35] saturate-[1.25] contrast-[1.05]" />
         <div className="absolute inset-0 bg-gradient-to-b from-ink via-transparent to-transparent" />
         <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-ink via-ink/70 to-transparent" />
@@ -275,7 +275,7 @@ export default function Home() {
         </div>
       </section>
       {/* WHAT YOU BRING BACK */}
-      <section className="relative mx-auto max-w-6xl px-5 pb-24">
+      <section className="relative mx-auto max-w-6xl px-4 pb-16 sm:px-5 sm:pb-16 sm:pb-24">
         <div className="pointer-events-none absolute -left-20 top-10 h-72 w-72 rounded-full bg-neon-500/10 blur-3xl" />
         <div className="pointer-events-none absolute -right-20 bottom-10 h-72 w-72 rounded-full bg-gold-400/10 blur-3xl" />
         <Reveal variant="blur">
@@ -310,12 +310,12 @@ export default function Home() {
         </div>
       </section>
       {/* INTERESTED IN */}
-      <section className="mx-auto max-w-6xl px-5 pb-24"><Reveal><InterestPicker /></Reveal></section>
+      <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-5 sm:pb-16 sm:pb-24"><Reveal><InterestPicker /></Reveal></section>
 
       {/* GOLDEN TICKET */}
-      <section id="pass" className="mx-auto max-w-6xl px-5 pb-24">
+      <section id="pass" className="mx-auto max-w-6xl px-4 pb-16 sm:px-5 sm:pb-16 sm:pb-24">
         <Reveal>
-          <div className="bulbs relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#1a0620] via-[#10081a] to-[#2a0f08] p-10 sm:p-14">
+          <div className="bulbs relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#1a0620] via-[#10081a] to-[#2a0f08] p-6 sm:p-14">
             <div className="pointer-events-none absolute -right-6 -top-6 hidden h-56 w-56 rotate-12 rounded-full border-[10px] border-dashed border-gold-400/40 md:block" />
             <div className="pointer-events-none absolute -right-2 top-10 hidden rotate-12 font-display text-8xl text-gold-400/30 md:block">FREE</div>
             <div className="relative max-w-2xl">
@@ -323,7 +323,7 @@ export default function Home() {
               <h2 className={`${H2} mt-3`}>Your <span className="neon-gold">golden ticket</span> to the party.</h2>
               <p className="mt-3 text-slate-300">Watch re:Invent live, learn, build and connect with the Mysuru builder community. Pre-registration only, no on-site sign-up.</p>
               <Link href="/register" className="mt-6 inline-block rounded-xl bg-gradient-to-r from-neon-500 to-gold-400 px-8 py-3.5 text-sm font-bold uppercase tracking-wider text-black transition hover:scale-105">Register for free</Link>
-              <div className="mt-8 grid max-w-xl grid-cols-2 gap-3">
+              <div className="mt-8 grid max-w-xl grid-cols-1 gap-3 sm:grid-cols-2">
                 {[["Free Registration", "Open to everyone"], ["$25 AWS Credits", "For every participant"], ["Premium Swag", "Pen, PopSocket, stickers"], ["Limited Seats", "Register early"]].map(([t, s]) => (
                   <div key={t} className="flex items-center gap-3 rounded-xl border border-white/10 bg-black/40 p-4 transition hover:border-gold-400/60">
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-dashed border-white/80 bg-neon-600 text-sm">♦</span>
@@ -338,7 +338,7 @@ export default function Home() {
       </section>
 
       {/* FAQ */}
-      <section id="faq" className="mx-auto max-w-3xl px-5 pb-24">
+      <section id="faq" className="mx-auto max-w-3xl px-4 pb-16 sm:px-5 sm:pb-16 sm:pb-24">
         <Reveal><h2 className={H2}>FAQ</h2></Reveal>
         <div className="mt-8 space-y-3">
           {FAQS.map((f) => (
@@ -353,7 +353,7 @@ export default function Home() {
       {/* CLOSING */}
       <section className="mx-auto grid max-w-6xl items-center gap-10 px-5 pb-16 lg:grid-cols-2">
         <Reveal>
-          <h2 className="font-display text-5xl uppercase leading-[1.02] tracking-wide sm:text-7xl">One city. <span className="neon-pink">Real access.</span> <span className="neon-gold">Real answers.</span> Join us.</h2>
+          <h2 className="font-display text-4xl uppercase leading-[1.02] tracking-wide sm:text-7xl">One city. <span className="neon-pink">Real access.</span> <span className="neon-gold">Real answers.</span> Join us.</h2>
           <p className="mt-6 text-slate-200">{EVENT.dateLabel} | {EVENT.city}</p>
         </Reveal>
         <Reveal delay={120}><Photo src={IMG.closing} alt="Event venue" className="h-72 w-full rounded-2xl ring-2 ring-gold-400/40" /></Reveal>

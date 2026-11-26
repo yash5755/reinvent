@@ -42,7 +42,7 @@ const ITEMS = [
 
 export default function Swag() {
   return (
-    <section id="swag" className="relative mx-auto max-w-6xl px-5 pb-24">
+    <section id="swag" className="relative mx-auto max-w-6xl px-4 pb-16 sm:px-5 sm:pb-24">
       <Reveal variant="blur">
         <p className="text-xs font-semibold uppercase tracking-[0.3em] text-neon-400">Every participant takes home</p>
         <h2 className="mt-3 font-display text-4xl uppercase tracking-wide sm:text-6xl">The <span className="neon-gold">jackpot</span> goodie bag</h2>
@@ -53,7 +53,7 @@ export default function Swag() {
         {/* Headline prize: $25 AWS credits */}
         <Reveal className="lg:col-span-5" variant="zoom">
           <Tilt max={6} className="rounded-3xl">
-            <div className="bulbs relative h-full overflow-hidden rounded-3xl bg-gradient-to-br from-gold-300 via-gold-400 to-gold-600 p-8 text-black">
+            <div className="bulbs relative h-full overflow-hidden rounded-3xl bg-gradient-to-br from-gold-300 via-gold-400 to-gold-600 p-6 text-black sm:p-8">
               <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full border-[14px] border-dashed border-black/15 motion-safe:animate-[spin_30s_linear_infinite]" />
               <p className="relative text-xs font-bold uppercase tracking-[0.3em]">Main prize · for everyone</p>
               <p className="relative mt-4 font-display text-[7rem] leading-none sm:text-[9rem]">$25</p>
@@ -68,10 +68,10 @@ export default function Swag() {
         <div className="grid gap-4 sm:grid-cols-2 lg:col-span-7">
           {ITEMS.map(([icon, title, body], i) => (
             <Reveal key={title} delay={i * 90} className={i === ITEMS.length - 1 ? "sm:col-span-2" : ""}>
-              <div className="group flex h-full items-center gap-5 rounded-2xl border border-gold-400/25 bg-panel p-5 transition duration-300 hover:-translate-y-1 hover:border-gold-400/70 hover:shadow-[0_0_28px_rgba(255,199,46,.2)]">
-                <span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full border-4 border-dashed border-gold-300/70 bg-neon-600/20 text-gold-300 transition duration-500 group-hover:rotate-12 group-hover:scale-110 group-hover:bg-neon-600/40">{ICONS[icon]}</span>
+              <div className="group flex h-full items-center gap-5 rounded-2xl border border-gold-400/25 bg-panel p-4 transition sm:p-5 duration-300 hover:-translate-y-1 hover:border-gold-400/70 hover:shadow-[0_0_28px_rgba(255,199,46,.2)]">
+                <span className="flex h-16 w-16 shrink-0 sm:h-20 sm:w-20 items-center justify-center rounded-full border-4 border-dashed border-gold-300/70 bg-neon-600/20 text-gold-300 transition duration-500 group-hover:rotate-12 group-hover:scale-110 group-hover:bg-neon-600/40">{ICONS[icon]}</span>
                 <div>
-                  <h3 className="font-display text-3xl uppercase tracking-wide">{title}</h3>
+                  <h3 className="font-display text-2xl uppercase tracking-wide sm:text-3xl">{title}</h3>
                   <p className="mt-1 text-sm text-slate-300">{body}</p>
                 </div>
               </div>

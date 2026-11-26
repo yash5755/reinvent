@@ -22,6 +22,10 @@ body {
   color: #efe9f7;
 }
 input, select, textarea { color-scheme: dark; }
+/* Decorative glows, tilted cards and the photo reel must never make the page scroll sideways on phones. */
+body { overflow-x: hidden; }
+main { overflow-x: clip; }
+img, video, svg { max-width: 100%; }
 ::selection { background: #ff1f8e; color: #fff; }
 
 @keyframes reel { to { transform: translateX(-50%); } }

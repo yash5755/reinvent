@@ -6,7 +6,7 @@ const INK = "#07030d";
 export default function Skyline({ className = "" }: { className?: string }) {
   const archesX = [832, 856, 880, 904, 928, 1072, 1096, 1120, 1144];
   return (
-    <svg viewBox="0 0 1200 240" preserveAspectRatio="xMidYMax slice" className={className} aria-hidden="true" role="presentation">
+    <svg viewBox="0 0 1200 240" preserveAspectRatio="xMidYMax meet" className={className} aria-hidden="true" role="presentation">
       <defs>
         <linearGradient id="sk-fade" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#1f0d33" />

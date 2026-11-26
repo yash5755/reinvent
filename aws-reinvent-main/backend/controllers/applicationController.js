@@ -3,6 +3,7 @@ import { Application, getSettings } from "../models/index.js";
 import { sendRegistrationEmail } from "../utils/emailService.js";
 
 const YEARS = ["1st year", "2nd year", "3rd year", "4th year", "Working professional"];
+const FOOD = ["Veg", "Non-veg"];
 
 const createSchema = z.object({
   full_name: z.string().trim().min(2).max(100),
@@ -12,6 +13,7 @@ const createSchema = z.object({
   year_of_study: z.enum(YEARS),
   branch: z.string().trim().min(2).max(100),
   builder_id: z.string().trim().min(3).max(100),
+  food_preference: z.enum(FOOD),
   consent: z.literal(true),
 });
 

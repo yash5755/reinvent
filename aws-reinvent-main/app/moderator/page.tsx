@@ -19,6 +19,7 @@ type Row = {
   year_of_study: string | null;
   branch: string | null;
   builder_id: string;
+  food_preference?: string | null;
   consent: boolean | null;
   status: string;
   submitted_at: string;
@@ -104,7 +105,7 @@ export default function ModeratorPage() {
 
   function exportCsv() {
     const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-    const head = ["Name", "Email", "Phone", "City", "College", "Year", "Branch", "Builder ID", "Attendee ID", "Checked In", "Consent", "Status", "Submitted"];
+    const head = ["Name", "Email", "Phone", "City", "College", "Year", "Branch", "Builder ID", "Food", "Attendee ID", "Checked In", "Consent", "Status", "Submitted"];
     const lines = shown.map((r) => [
       r.full_name,
       r.email,
@@ -114,6 +115,7 @@ export default function ModeratorPage() {
       r.year_of_study,
       r.branch,
       r.builder_id,
+      r.food_preference ?? "",
       r.attendee_id ?? "",
       r.checked_in_at ? "Yes" : "No",
       r.consent ? "Yes" : "No",
@@ -228,6 +230,7 @@ export default function ModeratorPage() {
       <td className="px-4 py-3 whitespace-nowrap">{r.phone || "—"}</td>
       <td className="px-4 py-3">{r.college || "—"}</td>
       <td className="px-4 py-3 font-mono text-xs whitespace-nowrap">{r.builder_id}</td>
+      <td className="px-4 py-3 whitespace-nowrap">{r.food_preference === "Veg" ? <span className="rounded bg-green-500/15 px-2 py-0.5 text-xs font-semibold text-green-300">🥗 Veg</span> : r.food_preference === "Non-veg" ? <span className="rounded bg-red-500/15 px-2 py-0.5 text-xs font-semibold text-red-300">🍗 Non-veg</span> : "—"}</td>
       <td className="px-4 py-3 whitespace-nowrap">{r.year_of_study || "—"} {r.branch ? `(${r.branch})` : ""}</td>
       <td className="px-4 py-3 whitespace-nowrap">{r.city || "—"}</td>
       <td className="px-4 py-3 whitespace-nowrap">
@@ -336,17 +339,17 @@ export default function ModeratorPage() {
                     <table className="w-full text-left text-sm">
                       <thead className="bg-panel text-xs uppercase text-slate-400">
                         <tr>
-                          {["Applicant", "Status", "Review Actions", "Pass / QR", "Phone", "College", "Builder ID", "Year & Branch", "City", "Checked In"].map((h) => (
+                          {["Applicant", "Status", "Review Actions", "Pass / QR", "Phone", "College", "Builder ID", "Food", "Year & Branch", "City", "Checked In"].map((h) => (
                             <th key={h} className="px-4 py-3 whitespace-nowrap">{h}</th>
                           ))}
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-line">
-                        {toReview.length > 0 && <tr><td colSpan={10} className="bg-panel px-4 py-2 text-xs font-semibold uppercase tracking-wide text-yellow-300">To review ({toReview.length})</td></tr>}
+                        {toReview.length > 0 && <tr><td colSpan={11} className="bg-panel px-4 py-2 text-xs font-semibold uppercase tracking-wide text-yellow-300">To review ({toReview.length})</td></tr>}
                         {toReview.map(renderRow)}
-                        {reviewed.length > 0 && <tr><td colSpan={10} className="border-t-2 border-accent bg-panel px-4 py-2 text-xs font-semibold uppercase tracking-wide text-slate-400">Already reviewed ({reviewed.length})</td></tr>}
+                        {reviewed.length > 0 && <tr><td colSpan={11} className="border-t-2 border-accent bg-panel px-4 py-2 text-xs font-semibold uppercase tracking-wide text-slate-400">Already reviewed ({reviewed.length})</td></tr>}
                         {reviewed.map(renderRow)}
-                        {shown.length === 0 && <tr><td colSpan={10} className="px-4 py-8 text-center text-slate-400">No applications.</td></tr>}
+                        {shown.length === 0 && <tr><td colSpan={11} className="px-4 py-8 text-center text-slate-400">No applications.</td></tr>}
                       </tbody>
                     </table>
                   </div>

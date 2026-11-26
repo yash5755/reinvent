@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import SiteNav from "@/components/SiteNav";
 import SiteFooter from "@/components/SiteFooter";
 import OtpLogin from "@/components/OtpLogin";
-import { useSession } from "@/components/useSession";
+import { signOut, useSession } from "@/components/useSession";
 import { api, ApiError, errMsg } from "@/lib/api";
 import { EVENT } from "@/lib/config";
 
@@ -15,9 +15,9 @@ const YEARS = ["1st year", "2nd year", "3rd year", "4th year", "Working professi
 
 type Form = {
   full_name: string; phone: string; city: string; college: string;
-  year_of_study: string; branch: string; builder_id: string; consent: boolean;
+  year_of_study: string; branch: string; builder_id: string; food_preference: "" | "Veg" | "Non-veg"; consent: boolean;
 };
-const EMPTY: Form = { full_name: "", phone: "", city: "Mysuru", college: "", year_of_study: "", branch: "", builder_id: "", consent: false };
+const EMPTY: Form = { full_name: "", phone: "", city: "Mysuru", college: "", year_of_study: "", branch: "", builder_id: "", food_preference: "", consent: false };
 
 const field = "w-full rounded-xl border bg-black/40 px-4 py-3 text-sm outline-none transition placeholder:text-slate-500 focus:border-gold-400 focus:shadow-[0_0_0_3px_rgba(255,199,46,.15)]";
 
@@ -31,6 +31,7 @@ function validate(f: Form): Partial<Record<keyof Form, string>> {
   if (!f.year_of_study) e.year_of_study = "Choose your year.";
   if (f.branch.trim().length < 2) e.branch = "Enter your branch or department.";
   if (f.builder_id.trim().length < 3) e.builder_id = "Enter your AWS Builder ID.";
+  if (!f.food_preference) e.food_preference = "Choose Veg or Non-veg.";
   if (!f.consent) e.consent = "Please accept to continue.";
   return e;
 }
@@ -131,15 +132,15 @@ export default function RegisterPage() {
   return (
     <>
       <SiteNav solid />
-      <main className="relative mx-auto grid max-w-6xl gap-10 px-5 py-12 lg:grid-cols-5">
+      <main className="relative mx-auto grid max-w-6xl gap-8 overflow-x-clip px-4 py-8 sm:px-5 sm:py-12 lg:grid-cols-5 lg:gap-10">
         <div className="pointer-events-none absolute -left-24 top-20 h-80 w-80 rounded-full bg-neon-500/10 blur-3xl" />
         <div className="pointer-events-none absolute -right-24 top-60 h-80 w-80 rounded-full bg-gold-400/10 blur-3xl" />
 
         {/* LEFT: event info */}
-        <aside className="relative space-y-6 lg:col-span-2">
-          <div className="rise" style={{ animationDelay: "50ms" }}>
+        <aside className="relative order-2 space-y-6 lg:order-none lg:col-span-2">
+          <div className="rise hidden lg:block" style={{ animationDelay: "50ms" }}>
             <p className="text-xs font-semibold uppercase tracking-[0.3em] text-neon-400">Free registration</p>
-            <h1 className="mt-2 font-display text-5xl uppercase leading-none tracking-wide">Claim your <span className="neon-gold">seat</span></h1>
+            <h1 className="mt-2 font-display text-4xl uppercase leading-none tracking-wide sm:text-5xl">Claim your <span className="neon-gold">seat</span></h1>
             <p className="mt-3 text-slate-300">{EVENT.tagline}</p>
           </div>
 
@@ -180,8 +181,12 @@ export default function RegisterPage() {
         </aside>
 
         {/* RIGHT */}
-        <section className="relative lg:col-span-3">
-          <div className="rise bulbs relative rounded-3xl border border-white/10 bg-panel/90 p-6 backdrop-blur sm:p-9" style={{ animationDelay: "100ms" }}>
+        <section className="relative order-1 lg:order-none lg:col-span-3">
+          <div className="rise bulbs relative rounded-3xl border border-white/10 bg-panel/90 p-5 backdrop-blur sm:p-9" style={{ animationDelay: "100ms" }}>
+            <div className="mb-5 lg:hidden">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-neon-400">Free registration · {EVENT.dateLabel}</p>
+              <h1 className="mt-1 font-display text-4xl uppercase leading-none tracking-wide">Claim your <span className="neon-gold">seat</span></h1>
+            </div>
             <Stepper step={step} />
             <div className="mt-8">
               {!open ? (
@@ -207,12 +212,15 @@ export default function RegisterPage() {
                 <form onSubmit={submit} className="space-y-5" noValidate>
                   <div className="flex items-end justify-between gap-3">
                     <h2 className="font-display text-3xl uppercase tracking-wide">Step 2: Your details</h2>
-                    <span className="text-xs text-slate-400">{filled}/8 done</span>
+                    <span className="text-xs text-slate-400">{filled}/9 done</span>
                   </div>
-                  <div className="h-1.5 overflow-hidden rounded bg-white/10"><div className="h-full rounded bg-gradient-to-r from-neon-500 to-gold-400 transition-all duration-500" style={{ width: `${(filled / 8) * 100}%` }} /></div>
+                  <div className="h-1.5 overflow-hidden rounded bg-white/10"><div className="h-full rounded bg-gradient-to-r from-neon-500 to-gold-400 transition-all duration-500" style={{ width: `${(filled / 9) * 100}%` }} /></div>
 
-                  <Field label="Email (verified)">
-                    <input className={`${field} border-white/15 opacity-60`} value={session.user.email} readOnly />
+                  <Field label="Email" hint={<>Verified and locked. Not you? <button type="button" className="text-gold-300 underline" onClick={() => signOut()}>Use a different email</button></>}>
+                    <div className="relative">
+                      <input className={`${field} cursor-not-allowed select-none border-green-500/40 bg-green-500/5 pr-28 text-slate-300`} value={session.user.email} readOnly disabled aria-readonly="true" tabIndex={-1} />
+                      <span className="pointer-events-none absolute right-3 top-1/2 inline-flex -translate-y-1/2 items-center gap-1 rounded-full bg-green-500/15 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-green-300">🔒 Verified</span>
+                    </div>
                   </Field>
 
                   <div className="grid gap-5 sm:grid-cols-2">
@@ -242,6 +250,18 @@ export default function RegisterPage() {
 
                   <Field label="AWS Builder ID" error={show("builder_id")} hint={<>Don't have one? <a className="text-gold-300 underline" href={EVENT.builderIdSignupUrl} target="_blank" rel="noreferrer">Create it here (about 2 minutes)</a>, then come back. Your progress is saved.</>}>
                     <input className={cls("builder_id")} value={form.builder_id} onChange={(e) => set("builder_id", e.target.value)} onBlur={blur("builder_id")} placeholder="Your AWS Builder ID" />
+                  </Field>
+
+                  <Field label="Food preference" error={show("food_preference")}>
+                    <div role="radiogroup" aria-label="Food preference" className="grid grid-cols-2 gap-3">
+                      {([["Veg", "🥗", "border-green-500 bg-green-500/15 text-green-200"], ["Non-veg", "🍗", "border-red-500 bg-red-500/15 text-red-200"]] as const).map(([v, icon, on]) => (
+                        <button key={v} type="button" role="radio" aria-checked={form.food_preference === v}
+                          onClick={() => { set("food_preference", v); setTouched((t) => ({ ...t, food_preference: true })); }}
+                          className={`flex items-center justify-center gap-2 rounded-xl border-2 px-4 py-3 text-sm font-bold uppercase tracking-wider transition ${form.food_preference === v ? on : "border-white/15 text-slate-300 hover:border-gold-400/50"}`}>
+                          <span className="text-lg">{icon}</span>{v}
+                        </button>
+                      ))}
+                    </div>
                   </Field>
 
                   <label className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm text-slate-300 transition ${show("consent") ? "border-neon-500" : "border-white/10 hover:border-gold-400/40"}`}>
