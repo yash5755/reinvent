@@ -77,7 +77,7 @@ export default function Home() {
                     <div><dt className="text-[10px] font-bold uppercase tracking-widest opacity-70">Date</dt><dd className="font-semibold">{EVENT.dateLabel}</dd></div>
                     <div><dt className="text-[10px] font-bold uppercase tracking-widest opacity-70">Fare</dt><dd className="font-semibold">Free entry</dd></div>
                     <div><dt className="text-[10px] font-bold uppercase tracking-widest opacity-70">Gate</dt><dd className="font-semibold"><a href={EVENT.mapsUrl} target="_blank" rel="noreferrer" className="underline decoration-black/40 underline-offset-2 hover:decoration-black">{EVENT.venue}</a></dd></div>
-                    <div><dt className="text-[10px] font-bold uppercase tracking-widest opacity-70">Boarding</dt><dd className="font-semibold">{EVENT.timeLabel}</dd></div>
+                    <div><dt className="text-[10px] font-bold uppercase tracking-widest opacity-70">Boarding (IST)</dt><dd className="whitespace-nowrap font-semibold">{EVENT.timeShort}</dd></div>
                   </dl>
                   <div className="mt-5 h-10 w-full bg-[repeating-linear-gradient(90deg,#000_0_2px,transparent_2px_5px,#000_5px_6px,transparent_6px_10px)] opacity-80" aria-hidden="true" />
                 </div>

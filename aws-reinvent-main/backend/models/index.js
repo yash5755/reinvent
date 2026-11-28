@@ -32,6 +32,7 @@ const applicationSchema = new Schema(
     branch: { type: String, trim: true, maxlength: 100 },
     builder_id: { type: String, required: true, trim: true, maxlength: 100 },
     food_preference: { type: String, enum: ["Veg", "Non-veg"] },
+    linkedin_url: { type: String, trim: true, maxlength: 200 },
     consent: { type: Boolean, default: false },
     status: { type: String, enum: ["pending", "accepted", "rejected"], default: "pending", index: true },
     // Left undefined until accepted. Sparse so many documents can have no value.

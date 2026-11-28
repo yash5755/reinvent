@@ -7,6 +7,7 @@ export const EVENT = {
   dateShort: "Fri, 4 Dec 2026",       // used where space is tight (mobile badges)
   startISO: "2026-12-04T17:30:00+05:30", // countdown target (doors open)
   timeLabel: "5:30 PM to 9:30 PM IST",
+  timeShort: "5:30–9:30 PM",          // fits the boarding pass on small phones
   weekLabel: "Nov 30 to Dec 4, 2026",  // re:Invent week in Las Vegas
   city: "Mysuru, Karnataka",
   venue: "Atmosphere, Mysuru",
@@ -14,7 +15,7 @@ export const EVENT = {
   // Keep in sync with backend EVENT_* defaults in backend/utils/emailService.js (used in emails).
   organiser: "Yashwanth R, AWS Student Builder Group, VVCE, Mysuru",
   contactEmail: "awscloudclub@vvce.ac.in",
-  builderIdSignupUrl: "https://profile.aws.amazon.com/", // TODO: confirm official Builder ID signup link
+  builderIdSignupUrl: "https://builder.aws.com?inviteId=8287d01b-a375-4929-a723-79fe79ff261d",
   officialReinventUrl: "https://aws.amazon.com/events/reinvent/",
   heroVideo: process.env.NEXT_PUBLIC_HERO_VIDEO_URL || "/videos/hero.mp4",
 };

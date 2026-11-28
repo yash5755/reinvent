@@ -14,6 +14,13 @@ const createSchema = z.object({
   branch: z.string().trim().min(2).max(100),
   builder_id: z.string().trim().min(3).max(100),
   food_preference: z.enum(FOOD),
+  // Accepts "linkedin.com/in/name", "www.linkedin.com/in/name/" or a full https link; stored as a clean https URL.
+  linkedin_url: z
+    .string()
+    .trim()
+    .max(200)
+    .transform((v) => v.replace(/^http:\/\//i, "https://").replace(/^(?!https:\/\/)/i, "https://").split(/[?#]/)[0].replace(/\/+$/, ""))
+    .refine((v) => /^https:\/\/([a-z]{2,3}\.)?linkedin\.com\/in\/[A-Za-z0-9\-_%.]{2,100}$/i.test(v), "Enter your LinkedIn profile link (linkedin.com/in/...)"),
   consent: z.literal(true),
 });
 

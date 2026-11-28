@@ -21,6 +21,7 @@ type Row = {
   branch: string | null;
   builder_id: string;
   food_preference?: string | null;
+  linkedin_url?: string | null;
   consent: boolean | null;
   status: string;
   submitted_at: string;
@@ -79,6 +80,7 @@ export default function AdminPage() {
   const [filter, setFilter] = useState("all");
   const [q, setQ] = useState("");
   const [previewPass, setPreviewPass] = useState<Row | null>(null);
+  const [profile, setProfile] = useState<Row | null>(null);
   const [decidingId, setDecidingId] = useState<string | null>(null);
 
   // Sync tab with URL search parameter if present
@@ -240,6 +242,12 @@ export default function AdminPage() {
       <td className="px-4 py-3 font-medium text-white whitespace-nowrap">
         <div>{r.full_name}</div>
         <div className="text-xs text-slate-400 font-normal">{r.email}</div>
+        <div className="mt-1.5 flex items-center gap-2">
+          <button type="button" onClick={() => setProfile(r)} className="rounded border border-white/15 px-2 py-0.5 text-[11px] font-semibold text-slate-200 hover:bg-white/10">👤 Profile</button>
+          {r.linkedin_url ? (
+            <a href={r.linkedin_url} target="_blank" rel="noopener noreferrer" className="rounded bg-[#0a66c2] px-2 py-0.5 text-[11px] font-bold text-white hover:brightness-110" title={r.linkedin_url}>in LinkedIn ↗</a>
+          ) : <span className="text-[11px] text-slate-500">No LinkedIn</span>}
+        </div>
       </td>
       <td className="px-4 py-3 whitespace-nowrap">
         <span className={`inline-flex items-center rounded-md px-2.5 py-1 text-xs font-semibold capitalize ${
@@ -354,7 +362,7 @@ export default function AdminPage() {
 
   function exportCsv() {
     const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-    const head = ["Name", "Email", "Phone", "City", "College", "Year", "Branch", "Builder ID", "Food", "Attendee ID", "Checked In", "Consent", "Status", "Submitted"];
+    const head = ["Name", "Email", "Phone", "City", "College", "Year", "Branch", "Builder ID", "LinkedIn", "Food", "Attendee ID", "Checked In", "Consent", "Status", "Submitted"];
     const lines = rows.map((r) => [
       r.full_name,
       r.email,
@@ -364,6 +372,7 @@ export default function AdminPage() {
       r.year_of_study,
       r.branch,
       r.builder_id,
+      r.linkedin_url ?? "",
       r.food_preference ?? "",
       r.attendee_id ?? "",
       r.checked_in_at ? "Yes" : "No",
@@ -659,6 +668,58 @@ export default function AdminPage() {
               {activeTab === "records" && (
                 <div className="mt-6">
                   <CheckInConsole mode="records" onGoToScanner={() => switchTab("scanner")} />
+                </div>
+              )}
+
+              {/* Applicant profile preview (LinkedIn does not allow embedding, so it opens in a new tab) */}
+              {profile && (
+                <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-0 backdrop-blur-sm sm:items-center sm:p-4" onClick={() => setProfile(null)}>
+                  <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-gold-500/30 bg-[#0d0f14] p-6 shadow-2xl sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
+                    <div className="flex items-start justify-between gap-3 border-b border-white/10 pb-3">
+                      <div className="min-w-0">
+                        <h3 className="truncate text-lg font-semibold text-white">{profile.full_name}</h3>
+                        <p className="truncate text-xs text-slate-400">{profile.email}</p>
+                      </div>
+                      <span className={`shrink-0 rounded-md px-2.5 py-1 text-xs font-semibold capitalize ${profile.status === "accepted" ? "bg-green-500/20 text-green-300" : profile.status === "rejected" ? "bg-red-500/20 text-red-300" : "bg-yellow-500/20 text-yellow-300"}`}>{profile.status}</span>
+                    </div>
+                    <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+                      {([
+                        ["Phone / WhatsApp", profile.phone],
+                        ["City", profile.city],
+                        ["College / organisation", profile.college],
+                        ["Year", profile.year_of_study],
+                        ["Branch", profile.branch],
+                        ["Food", profile.food_preference],
+                        ["AWS Builder ID", profile.builder_id],
+                        ["Attendee ID", profile.attendee_id],
+                        ["Registered", profile.submitted_at ? new Date(profile.submitted_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) : null],
+                        ["Checked in", profile.checked_in_at ? new Date(profile.checked_in_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) : "No"],
+                      ] as [string, string | null | undefined][]).map(([k, v]) => (
+                        <div key={k} className="min-w-0">
+                          <dt className="text-[11px] uppercase tracking-wider text-slate-500">{k}</dt>
+                          <dd className="break-words text-slate-200">{v || "—"}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                    <div className="mt-5 rounded-xl border border-[#0a66c2]/50 bg-[#0a66c2]/10 p-4">
+                      <p className="text-[11px] uppercase tracking-wider text-slate-400">LinkedIn</p>
+                      {profile.linkedin_url ? (
+                        <>
+                          <p className="mt-1 break-all text-sm text-slate-200">{profile.linkedin_url}</p>
+                          <a href={profile.linkedin_url} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-2 rounded-lg bg-[#0a66c2] px-4 py-2 text-sm font-bold text-white hover:brightness-110">Open LinkedIn profile ↗</a>
+                        </>
+                      ) : <p className="mt-1 text-sm text-slate-400">Not provided (registered before this field was added).</p>}
+                    </div>
+                    {profile.status === "pending" && (
+                      <div className="mt-5 grid grid-cols-2 gap-3">
+                        <button type="button" disabled={decidingId === profile.id} onClick={async () => { await decide(profile.id, "accepted"); setProfile(null); }}
+                          className="rounded-lg bg-green-600 py-2.5 text-sm font-bold text-white hover:bg-green-500 disabled:opacity-50">✓ Accept</button>
+                        <button type="button" disabled={decidingId === profile.id} onClick={async () => { await decide(profile.id, "rejected"); setProfile(null); }}
+                          className="rounded-lg bg-red-600/80 py-2.5 text-sm font-semibold text-white hover:bg-red-600 disabled:opacity-50">✕ Reject</button>
+                      </div>
+                    )}
+                    <button type="button" onClick={() => setProfile(null)} className="mt-4 w-full rounded-lg bg-white/10 py-2 text-sm font-semibold text-white hover:bg-white/20">Close</button>
+                  </div>
                 </div>
               )}
 

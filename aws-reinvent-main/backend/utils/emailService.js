@@ -59,7 +59,7 @@ const shell = (heading, bodyHtml) => `
       <div style="font-size:13px;color:#1a0a1f;">Watch &amp; Build Party</div>
     </div>
     <div style="padding:26px 24px;color:#e8e1f2;">
-      <h2 style="margin:0 0 12px;font-size:20px;color:#ffd45c;">${heading}</h2>
+      <h2 style="margin:0 0 12px;font-size:19px;line-height:1.3;color:#ffd45c;">${heading}</h2>
       ${bodyHtml}
     </div>
     <div style="padding:16px 24px;border-top:1px solid #ffffff14;font-size:12px;color:#8f84a3;">
@@ -122,7 +122,7 @@ export const sendRegistrationEmail = (app) =>
     subject: "You're in the queue: registration received",
     text: `Hi ${app.full_name}, we received your registration for ${EVENT_NAME}. Check your status any time at ${SITE_URL()}/status`,
     html: shell(
-      "Registration received 🎟️",
+      "Registration received&nbsp;🎟️",
       `<p style="font-size:14px;line-height:1.6;margin:0 0 12px;">Hi <b>${escapeHtml(app.full_name)}</b>, thanks for registering for the <b>${escapeHtml(EVENT_NAME)}</b>. Registration is free.</p>
        <table style="width:100%;font-size:13px;color:#e8e1f2;border-collapse:collapse;margin:0 0 14px;">
          <tr><td style="padding:4px 0;color:#8f84a3;">Email</td><td style="padding:4px 0;">${escapeHtml(app.email)}</td></tr>
@@ -142,7 +142,8 @@ export const sendDecisionEmail = (app, decision) => {
       subject: `Seat confirmed! Your attendee pass ${app.attendee_id}`,
       text: `Hi ${app.full_name}, your seat is confirmed. Attendee ID: ${app.attendee_id}.\n\nWhen: ${EVENT_DATE()}, ${EVENT_TIME()}\nWhere: ${EVENT_VENUE()}\nMap: ${EVENT_MAPS()}\n\nOpen your QR pass at ${SITE_URL()}/status`,
       html: shell(
-        "Your seat is confirmed 🎉",
+        // &nbsp; keeps the emoji on the same line as the last word on narrow phone screens.
+        "Your seat is&nbsp;confirmed&nbsp;🎉",
         `<p style="font-size:14px;line-height:1.6;margin:0 0 14px;">Hi <b>${escapeHtml(app.full_name)}</b>, you are confirmed for the Mysuru Watch &amp; Build Party.</p>
          <div style="text-align:center;margin:18px 0;"><span style="display:inline-block;font-family:Consolas,monospace;font-size:22px;font-weight:800;color:#ffd45c;background:#1d0f2b;padding:10px 20px;border-radius:10px;border:1px dashed #ffc72e;">${escapeHtml(app.attendee_id)}</span></div>
          ${whereWhen()}
@@ -174,7 +175,7 @@ export const sendModeratorInviteEmail = (to) =>
     subject: "You're a check-in moderator for re:Invent Mysuru",
     text: `You have been added as a check-in moderator for ${EVENT_NAME}. Sign in at ${SITE_URL()}/moderator with this email address; we will email you a 6-digit code.`,
     html: shell(
-      "You're on the check-in team 🎟️",
+      "You're on the check-in&nbsp;team&nbsp;🎟️",
       `<p style="font-size:14px;line-height:1.6;margin:0 0 12px;">The organisers added <b>${escapeHtml(to)}</b> as a <b>check-in moderator</b> for the ${escapeHtml(EVENT_NAME)}.</p>
        <p style="font-size:14px;line-height:1.6;margin:0 0 6px;">What you can do:</p>
        <ul style="font-size:14px;line-height:1.6;margin:0 0 12px;padding-left:18px;">

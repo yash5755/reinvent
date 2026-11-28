@@ -15,9 +15,12 @@ const YEARS = ["1st year", "2nd year", "3rd year", "4th year", "Working professi
 
 type Form = {
   full_name: string; phone: string; city: string; college: string;
-  year_of_study: string; branch: string; builder_id: string; food_preference: "" | "Veg" | "Non-veg"; consent: boolean;
+  year_of_study: string; branch: string; builder_id: string; linkedin_url: string; food_preference: "" | "Veg" | "Non-veg"; consent: boolean;
 };
-const EMPTY: Form = { full_name: "", phone: "", city: "Mysuru", college: "", year_of_study: "", branch: "", builder_id: "", food_preference: "", consent: false };
+const EMPTY: Form = { full_name: "", phone: "", city: "Mysuru", college: "", year_of_study: "", branch: "", builder_id: "", linkedin_url: "", food_preference: "", consent: false };
+
+// Same rule as the server: a LinkedIn profile link (linkedin.com/in/...), with or without https://.
+const LINKEDIN = /^(https?:\/\/)?([a-z]{2,3}\.)?linkedin\.com\/in\/[A-Za-z0-9\-_%.]{2,100}\/?([?#].*)?$/i;
 
 const field = "w-full min-w-0 rounded-xl border bg-black/40 px-3.5 py-3 text-[16px] outline-none sm:px-4 sm:text-sm transition placeholder:text-slate-500 focus:border-gold-400 focus:shadow-[0_0_0_3px_rgba(255,199,46,.15)]";
 
@@ -31,6 +34,7 @@ function validate(f: Form): Partial<Record<keyof Form, string>> {
   if (!f.year_of_study) e.year_of_study = "Choose your year.";
   if (f.branch.trim().length < 2) e.branch = "Enter your branch or department.";
   if (f.builder_id.trim().length < 3) e.builder_id = "Enter your AWS Builder ID.";
+  if (!LINKEDIN.test(f.linkedin_url.trim())) e.linkedin_url = "Paste your LinkedIn profile link, e.g. linkedin.com/in/your-name";
   if (!f.food_preference) e.food_preference = "Choose Veg or Non-veg.";
   if (!f.consent) e.consent = "Please accept to continue.";
   return e;
@@ -152,7 +156,7 @@ export default function RegisterPage() {
             <dl className="grid grid-cols-2 gap-4 px-5 py-5 text-sm">
               <div><dt className="text-[10px] font-bold uppercase tracking-widest opacity-70">Date</dt><dd className="font-semibold">{EVENT.dateLabel}</dd></div>
               <div><dt className="text-[10px] font-bold uppercase tracking-widest opacity-70">Fare</dt><dd className="font-semibold">Free</dd></div>
-              <div><dt className="text-[10px] font-bold uppercase tracking-widest opacity-70">Time</dt><dd className="font-semibold">{EVENT.timeLabel}</dd></div>
+              <div><dt className="text-[10px] font-bold uppercase tracking-widest opacity-70">Time (IST)</dt><dd className="whitespace-nowrap font-semibold">{EVENT.timeShort}</dd></div>
               <div><dt className="text-[10px] font-bold uppercase tracking-widest opacity-70">Gate</dt><dd className="font-semibold"><a href={EVENT.mapsUrl} target="_blank" rel="noreferrer" className="underline decoration-black/40 underline-offset-2">{EVENT.venue}</a></dd></div>
             </dl>
           </div>
@@ -216,9 +220,9 @@ export default function RegisterPage() {
                 <form onSubmit={submit} className="space-y-5" noValidate>
                   <div className="flex items-end justify-between gap-3">
                     <h2 className="min-w-0 font-display text-2xl uppercase tracking-wide sm:text-3xl">Step 2: Your details</h2>
-                    <span className="shrink-0 text-xs text-slate-400">{filled}/9 done</span>
+                    <span className="shrink-0 text-xs text-slate-400">{filled}/10 done</span>
                   </div>
-                  <div className="h-1.5 overflow-hidden rounded bg-white/10"><div className="h-full rounded bg-gradient-to-r from-neon-500 to-gold-400 transition-all duration-500" style={{ width: `${(filled / 9) * 100}%` }} /></div>
+                  <div className="h-1.5 overflow-hidden rounded bg-white/10"><div className="h-full rounded bg-gradient-to-r from-neon-500 to-gold-400 transition-all duration-500" style={{ width: `${(filled / 10) * 100}%` }} /></div>
 
                   <Field label="Email" hint={<>Verified and locked. Not you? <button type="button" className="text-gold-300 underline" onClick={() => signOut()}>Use a different email</button></>}>
                     <div className="relative">
@@ -254,6 +258,11 @@ export default function RegisterPage() {
 
                   <Field label="AWS Builder ID" error={show("builder_id")} hint={<>Don't have one? <a className="text-gold-300 underline" href={EVENT.builderIdSignupUrl} target="_blank" rel="noreferrer">Create it here (about 2 minutes)</a>, then come back. Your progress is saved.</>}>
                     <input className={cls("builder_id")} value={form.builder_id} onChange={(e) => set("builder_id", e.target.value)} onBlur={blur("builder_id")} placeholder="Your AWS Builder ID" />
+                  </Field>
+
+                  <Field label="LinkedIn profile" error={show("linkedin_url")} hint="Open your LinkedIn profile and copy the link from the address bar or Share > Copy link.">
+                    <input className={cls("linkedin_url")} type="url" inputMode="url" autoComplete="url" autoCapitalize="none" spellCheck={false}
+                      value={form.linkedin_url} onChange={(e) => set("linkedin_url", e.target.value)} onBlur={blur("linkedin_url")} placeholder="https://www.linkedin.com/in/your-name" />
                   </Field>
 
                   <Field label="Food preference" error={show("food_preference")}>
