@@ -152,7 +152,8 @@ export default function RegisterPage() {
             <dl className="grid grid-cols-2 gap-4 px-5 py-5 text-sm">
               <div><dt className="text-[10px] font-bold uppercase tracking-widest opacity-70">Date</dt><dd className="font-semibold">{EVENT.dateLabel}</dd></div>
               <div><dt className="text-[10px] font-bold uppercase tracking-widest opacity-70">Fare</dt><dd className="font-semibold">Free</dd></div>
-              <div className="col-span-2"><dt className="text-[10px] font-bold uppercase tracking-widest opacity-70">Gate</dt><dd className="font-semibold">{EVENT.venue}, {EVENT.city}</dd></div>
+              <div><dt className="text-[10px] font-bold uppercase tracking-widest opacity-70">Time</dt><dd className="font-semibold">{EVENT.timeLabel}</dd></div>
+              <div><dt className="text-[10px] font-bold uppercase tracking-widest opacity-70">Gate</dt><dd className="font-semibold"><a href={EVENT.mapsUrl} target="_blank" rel="noreferrer" className="underline decoration-black/40 underline-offset-2">{EVENT.venue}</a></dd></div>
             </dl>
           </div>
 

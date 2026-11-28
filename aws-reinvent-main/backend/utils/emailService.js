@@ -14,6 +14,21 @@ const SITE_URL = () => (process.env.SITE_URL || "http://localhost:3000").replace
 const EVENT_NAME = "AWS re:Invent Watch & Build Party, Mysuru";
 const ORGANISER = "AWS Student Builder Group, VVCE, Mysuru";
 const CONTACT = () => process.env.CONTACT_EMAIL || "awscloudclub@vvce.ac.in";
+// Venue and time shown in the confirmation email. Keep in sync with lib/config.ts; env vars override.
+const EVENT_DATE = () => process.env.EVENT_DATE || "Fri, 4 December 2026";
+const EVENT_TIME = () => process.env.EVENT_TIME || "5:30 PM to 9:30 PM IST";
+const EVENT_VENUE = () => process.env.EVENT_VENUE || "Atmosphere, Mysuru";
+const EVENT_MAPS = () => process.env.EVENT_MAPS_URL || "https://maps.app.goo.gl/tjxNPh26W1gfWRZ49";
+
+/** "Where and when" box with a Google Maps button. */
+const whereWhen = () => `
+  <table role="presentation" style="width:100%;border-collapse:collapse;margin:6px 0 16px;background:#1d0f2b;border:1px solid #ffc72e55;border-radius:12px;">
+    <tr><td style="padding:14px 16px 4px;font-size:11px;letter-spacing:2px;color:#ffd45c;font-weight:700;">WHEN</td></tr>
+    <tr><td style="padding:0 16px 10px;font-size:15px;color:#fff;font-weight:700;">${escapeHtml(EVENT_DATE())}<br/><span style="font-weight:600;color:#e8e1f2;">${escapeHtml(EVENT_TIME())}</span></td></tr>
+    <tr><td style="padding:4px 16px 4px;font-size:11px;letter-spacing:2px;color:#ffd45c;font-weight:700;">WHERE</td></tr>
+    <tr><td style="padding:0 16px 12px;font-size:15px;color:#fff;font-weight:700;">📍 ${escapeHtml(EVENT_VENUE())}</td></tr>
+    <tr><td style="padding:0 16px 16px;"><a href="${escapeHtml(EVENT_MAPS())}" style="display:inline-block;background:#ffffff;color:#000;text-decoration:none;font-weight:700;font-size:13px;padding:9px 16px;border-radius:999px;">Open in Google Maps →</a></td></tr>
+  </table>`;
 
 let cached;
 const transporter = () => {
@@ -125,14 +140,15 @@ export const sendDecisionEmail = (app, decision) => {
     return send({
       to: app.email,
       subject: `Seat confirmed! Your attendee pass ${app.attendee_id}`,
-      text: `Hi ${app.full_name}, your seat is confirmed. Attendee ID: ${app.attendee_id}. Open your QR pass at ${SITE_URL()}/status`,
+      text: `Hi ${app.full_name}, your seat is confirmed. Attendee ID: ${app.attendee_id}.\n\nWhen: ${EVENT_DATE()}, ${EVENT_TIME()}\nWhere: ${EVENT_VENUE()}\nMap: ${EVENT_MAPS()}\n\nOpen your QR pass at ${SITE_URL()}/status`,
       html: shell(
         "Your seat is confirmed 🎉",
         `<p style="font-size:14px;line-height:1.6;margin:0 0 14px;">Hi <b>${escapeHtml(app.full_name)}</b>, you are confirmed for the Mysuru Watch &amp; Build Party.</p>
          <div style="text-align:center;margin:18px 0;"><span style="display:inline-block;font-family:Consolas,monospace;font-size:22px;font-weight:800;color:#ffd45c;background:#1d0f2b;padding:10px 20px;border-radius:10px;border:1px dashed #ffc72e;">${escapeHtml(app.attendee_id)}</span></div>
+         ${whereWhen()}
          <p style="font-size:14px;line-height:1.6;margin:0 0 8px;">Open your QR pass on the status page and show it at the entrance. You can also print it.</p>
          <p style="font-size:14px;line-height:1.6;margin:0 0 8px;">Food preference on file: <b>${escapeHtml(app.food_preference || "-")}</b>.</p>
-         <p style="font-size:14px;line-height:1.6;margin:0;">Bring a charged laptop and your AWS Builder ID. See you there!</p>
+         <p style="font-size:14px;line-height:1.6;margin:0;">Please arrive by 5:30 PM. Bring a charged laptop and your AWS Builder ID. See you there!</p>
          ${button(`${SITE_URL()}/status`, "Open my QR pass")}`
       ),
     });

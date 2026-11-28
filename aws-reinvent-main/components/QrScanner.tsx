@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Html5Qrcode, Html5QrcodeCameraScanConfig } from "html5-qrcode";
+import { Html5Qrcode, Html5QrcodeCameraScanConfig, Html5QrcodeScannerState, Html5QrcodeSupportedFormats } from "html5-qrcode";
 import { toast } from "sonner";
 import AttendeeCheckInResult, { CheckInResultData } from "./AttendeeCheckInResult";
 import { api, ApiError } from "@/lib/api";
@@ -70,26 +70,34 @@ export default function QrScanner({ onScanCompleted, checkpointId }: QrScannerPr
   const lastScannedPayloadRef = useRef<string | null>(null);
   const readerElementId = "qr-reader-viewport";
 
-  // Check available cameras when component mounts
-  useEffect(() => {
-    let mounted = true;
-    Html5Qrcode.getCameras()
-      .then((devices) => {
-        if (!mounted) return;
-        if (devices && devices.length > 0) {
-          const list = devices.map((d) => ({ id: d.id, label: d.label || `Camera ${d.id.slice(0, 5)}` }));
-          setCameras(list);
-          const backCam = list.find((c) => /back|rear|environment/i.test(c.label));
-          setSelectedCameraId(backCam ? backCam.id : list[0].id);
-        }
-      })
-      .catch((_err) => {
-        // Normal before camera permissions granted
-      });
+  const [starting, setStarting] = useState(false);
+  const [torchSupported, setTorchSupported] = useState(false);
+  const [torchOn, setTorchOn] = useState(false);
+  const startingRef = useRef(false);
 
-    return () => {
-      mounted = false;
-    };
+  // Build the scanner once: QR codes only (much less work per frame) and the phone's
+  // native BarcodeDetector when available (runs off the main thread on Android Chrome).
+  const getScanner = useCallback(() => {
+    if (!scannerRef.current) {
+      scannerRef.current = new Html5Qrcode(readerElementId, {
+        verbose: false,
+        formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE],
+        experimentalFeatures: { useBarCodeDetectorIfSupported: true },
+      });
+    }
+    return scannerRef.current;
+  }, []);
+
+  const scannerState = () => {
+    try { return scannerRef.current?.getState() ?? Html5QrcodeScannerState.NOT_STARTED; } catch { return Html5QrcodeScannerState.NOT_STARTED; }
+  };
+
+  // Lists cameras WITHOUT opening a second camera stream (that is what froze phones before).
+  const refreshCameraList = useCallback(async () => {
+    try {
+      const devices = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "videoinput");
+      setCameras(devices.map((d, i) => ({ id: d.deviceId, label: d.label || `Camera ${i + 1}` })));
+    } catch { /* ignore */ }
   }, []);
 
   // Safe camera stop routine
@@ -97,32 +105,41 @@ export default function QrScanner({ onScanCompleted, checkpointId }: QrScannerPr
     if (isStoppingRef.current) return;
     isStoppingRef.current = true;
     try {
-      if (scannerRef.current && scannerRef.current.isScanning) {
+      const s = scannerState();
+      if (scannerRef.current && (s === Html5QrcodeScannerState.SCANNING || s === Html5QrcodeScannerState.PAUSED)) {
         await scannerRef.current.stop();
       }
     } catch {
       // Ignore if already stopped
     } finally {
       setIsScanning(false);
+      setTorchOn(false);
+      setTorchSupported(false);
       isStoppingRef.current = false;
     }
   }, []);
 
-  // Clean teardown on unmount
+  // Freeze the video while a scan is being verified, instead of turning the camera off and on.
+  const pauseCamera = useCallback(() => {
+    try {
+      if (scannerState() === Html5QrcodeScannerState.SCANNING) scannerRef.current?.pause(true);
+    } catch { /* ignore */ }
+  }, []);
+
+  // Stop the camera when the phone screen turns off or the tab is hidden; release it on unmount.
   useEffect(() => {
+    const onHide = () => { if (document.hidden) stopCamera(); };
+    document.addEventListener("visibilitychange", onHide);
     return () => {
-      if (scannerRef.current) {
-        if (scannerRef.current.isScanning) {
-          scannerRef.current.stop().catch(() => {});
-        }
-        try {
-          scannerRef.current.clear();
-        } catch {
-          // Ignore clear error
-        }
+      document.removeEventListener("visibilitychange", onHide);
+      const sc = scannerRef.current;
+      if (sc) {
+        const s = scannerState();
+        const stop = s === Html5QrcodeScannerState.SCANNING || s === Html5QrcodeScannerState.PAUSED ? sc.stop() : Promise.resolve();
+        stop.catch(() => {}).finally(() => { try { sc.clear(); } catch { /* ignore */ } });
       }
     };
-  }, []);
+  }, [stopCamera]);
 
   // Core check-in handler: POST /api/staff/checkin (atomic on the server)
   const processQrPayload = useCallback(
@@ -131,8 +148,8 @@ export default function QrScanner({ onScanCompleted, checkpointId }: QrScannerPr
       isProcessingRef.current = true;
       setProcessing(true);
 
-      // Stop camera immediately to prevent repeated triggers
-      await stopCamera();
+      // Freeze the camera while verifying (no off/on cycle, which hangs some phones)
+      pauseCamera();
 
       try {
         const payload = rawPayload.trim();
@@ -193,69 +210,91 @@ export default function QrScanner({ onScanCompleted, checkpointId }: QrScannerPr
         isProcessingRef.current = false;
       }
     },
-    [stopCamera, onScanCompleted, checkpointId]
+    [pauseCamera, onScanCompleted, checkpointId]
   );
 
-  // Start Camera
-  const startCamera = async () => {
+  // Start Camera (guarded so double taps never open two camera streams)
+  const startCamera = async (cameraId: string = selectedCameraId) => {
+    if (startingRef.current) return;
+    startingRef.current = true;
+    setStarting(true);
     setCameraError(null);
     setPermissionDenied(false);
     setScanResult(null);
 
     try {
-      if (!scannerRef.current) {
-        scannerRef.current = new Html5Qrcode(readerElementId, {
-          verbose: false,
-        });
+      const scanner = getScanner();
+      const s = scannerState();
+      if (s === Html5QrcodeScannerState.PAUSED) {
+        scanner.resume();
+        setIsScanning(true);
+        return;
       }
-
-      if (scannerRef.current.isScanning) {
-        await scannerRef.current.stop();
-      }
+      if (s === Html5QrcodeScannerState.SCANNING) await scanner.stop();
 
       const config: Html5QrcodeCameraScanConfig = {
-        fps: 15,
-        qrbox: { width: 250, height: 250 },
-        aspectRatio: 1.0,
+        fps: 10,
+        // Scan box scales with the screen instead of a fixed 250px square.
+        qrbox: (w: number, h: number) => {
+          const size = Math.max(160, Math.floor(Math.min(w, h) * 0.7));
+          return { width: size, height: size };
+        },
+        disableFlip: true,
+        // Moderate resolution: sharp enough for a phone screen QR, light enough for low-end phones.
+        videoConstraints: cameraId
+          ? { deviceId: { exact: cameraId }, width: { ideal: 1280 }, height: { ideal: 720 } }
+          : { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
       };
 
-      const cameraConfig = selectedCameraId
-        ? { deviceId: { exact: selectedCameraId } }
-        : { facingMode: "environment" };
-
-      await scannerRef.current.start(
-        cameraConfig,
+      await scanner.start(
+        { facingMode: "environment" }, // ignored because videoConstraints is set
         config,
-        (decodedText) => {
-          processQrPayload(decodedText);
-        },
-        () => {
-          // Normal frame pass
-        }
+        (decodedText) => { processQrPayload(decodedText); },
+        () => { /* no QR in this frame */ }
       );
-
       setIsScanning(true);
 
-      Html5Qrcode.getCameras().then((devices) => {
-        if (devices && devices.length > 0) {
-          setCameras(devices.map((d) => ({ id: d.id, label: d.label || `Camera ${d.id.slice(0, 5)}` })));
-        }
-      });
+      // Labels and the torch are only available after the camera is running.
+      refreshCameraList();
+      try {
+        const torch = scanner.getRunningTrackCameraCapabilities().torchFeature();
+        setTorchSupported(torch.isSupported());
+      } catch { setTorchSupported(false); }
     } catch (err: unknown) {
       const errStr = String(err);
       if (errStr.includes("NotAllowedError") || errStr.includes("Permission denied")) {
         setPermissionDenied(true);
         setCameraError("Camera permission denied. Please allow camera access in your browser settings.");
-      } else if (errStr.includes("NotFoundError") || errStr.includes("no camera")) {
-        setCameraError("No suitable camera found on this device. You can use image upload or manual ID entry below.");
+      } else if (errStr.includes("NotFoundError") || errStr.includes("no camera") || errStr.includes("OverconstrainedError")) {
+        setCameraError("This camera could not be opened. Try another camera from the list, or use manual ID entry below.");
+      } else if (errStr.includes("NotReadableError") || errStr.includes("Could not start video source")) {
+        setCameraError("The camera is busy in another app or tab. Close other apps using the camera and try again.");
       } else {
-        setCameraError("Failed to initialize camera: " + errStr);
+        setCameraError("Failed to start the camera: " + errStr);
       }
       setIsScanning(false);
+    } finally {
+      startingRef.current = false;
+      setStarting(false);
     }
   };
 
-  // Continue scanning next attendee
+  async function switchCamera(id: string) {
+    setSelectedCameraId(id);
+    await stopCamera();
+    await startCamera(id); // pass the new id directly (state is not updated yet)
+  }
+
+  async function toggleTorch() {
+    try {
+      const torch = scannerRef.current?.getRunningTrackCameraCapabilities().torchFeature();
+      if (!torch?.isSupported()) return;
+      await torch.apply(!torchOn);
+      setTorchOn(!torchOn);
+    } catch { toast.error("Flashlight is not available on this camera."); }
+  }
+
+  // Continue scanning next attendee: resume the paused camera (no restart).
   const handleScanNext = () => {
     setScanResult(null);
     lastScannedPayloadRef.current = null;
@@ -269,11 +308,8 @@ export default function QrScanner({ onScanCompleted, checkpointId }: QrScannerPr
 
     try {
       setProcessing(true);
-      if (!scannerRef.current) {
-        scannerRef.current = new Html5Qrcode(readerElementId, { verbose: false });
-      }
-
-      const decodedText = await scannerRef.current.scanFile(file, false);
+      await stopCamera(); // a file scan cannot run while the camera is open
+      const decodedText = await getScanner().scanFile(file, false);
       toast.success("QR code detected from image!");
       await processQrPayload(decodedText);
     } catch {
@@ -348,7 +384,14 @@ export default function QrScanner({ onScanCompleted, checkpointId }: QrScannerPr
               <div id={readerElementId} className="w-full h-full flex items-center justify-center overflow-hidden" />
 
               {/* Sibling overlay placeholder when camera is not running */}
-              {!isScanning && !processing && (
+              {starting && (
+                <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-black/85">
+                  <div className="h-10 w-10 animate-spin rounded-full border-4 border-accent border-t-transparent" />
+                  <p className="mt-3 text-sm font-bold text-white">Starting camera...</p>
+                </div>
+              )}
+
+              {!isScanning && !processing && !starting && (
                 <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-black/80 p-6 text-center">
                   <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-white/5 ring-1 ring-white/15 text-3xl">
                     📷
@@ -359,7 +402,7 @@ export default function QrScanner({ onScanCompleted, checkpointId }: QrScannerPr
                   </p>
                   <button
                     type="button"
-                    onClick={startCamera}
+                    onClick={() => startCamera()}
                     className="mt-5 inline-flex items-center gap-2 rounded-xl bg-accent px-6 py-2.5 text-sm font-bold text-white shadow-lg transition hover:brightness-110 active:scale-95"
                   >
                     ▶ Start Scanner
@@ -389,18 +432,24 @@ export default function QrScanner({ onScanCompleted, checkpointId }: QrScannerPr
                 ⏹ Stop Camera
               </button>
 
+              {torchSupported && (
+                <button
+                  type="button"
+                  onClick={toggleTorch}
+                  className={`rounded-lg border px-4 py-2 text-xs font-semibold transition ${torchOn ? "border-gold-400 bg-gold-400 text-black" : "border-white/20 bg-white/5 text-slate-200 hover:bg-white/10"}`}
+                >
+                  🔦 {torchOn ? "Flash on" : "Flash"}
+                </button>
+              )}
+
               {cameras.length > 1 && (
                 <div className="flex items-center gap-2">
                   <span className="text-xs text-slate-400">Switch Camera:</span>
                   <select
-                    className="rounded-lg border border-line bg-ink px-2.5 py-1.5 text-xs text-white outline-none focus:border-accent"
+                    className="max-w-[11rem] rounded-lg border border-line bg-ink px-2.5 py-1.5 text-[16px] text-white outline-none focus:border-accent sm:text-xs"
                     value={selectedCameraId}
-                    onChange={(e) => {
-                      setSelectedCameraId(e.target.value);
-                      stopCamera().then(() => {
-                        setTimeout(startCamera, 200);
-                      });
-                    }}
+                    disabled={starting}
+                    onChange={(e) => switchCamera(e.target.value)}
                   >
                     {cameras.map((c) => (
                       <option key={c.id} value={c.id}>

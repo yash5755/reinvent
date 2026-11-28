@@ -76,8 +76,8 @@ export default function Home() {
                   <dl className="grid grid-cols-2 gap-4 text-sm">
                     <div><dt className="text-[10px] font-bold uppercase tracking-widest opacity-70">Date</dt><dd className="font-semibold">{EVENT.dateLabel}</dd></div>
                     <div><dt className="text-[10px] font-bold uppercase tracking-widest opacity-70">Fare</dt><dd className="font-semibold">Free entry</dd></div>
-                    <div><dt className="text-[10px] font-bold uppercase tracking-widest opacity-70">Gate</dt><dd className="font-semibold">{EVENT.venue}</dd></div>
-                    <div><dt className="text-[10px] font-bold uppercase tracking-widest opacity-70">re:Invent week</dt><dd className="font-semibold">{EVENT.weekLabel}</dd></div>
+                    <div><dt className="text-[10px] font-bold uppercase tracking-widest opacity-70">Gate</dt><dd className="font-semibold"><a href={EVENT.mapsUrl} target="_blank" rel="noreferrer" className="underline decoration-black/40 underline-offset-2 hover:decoration-black">{EVENT.venue}</a></dd></div>
+                    <div><dt className="text-[10px] font-bold uppercase tracking-widest opacity-70">Boarding</dt><dd className="font-semibold">{EVENT.timeLabel}</dd></div>
                   </dl>
                   <div className="mt-5 h-10 w-full bg-[repeating-linear-gradient(90deg,#000_0_2px,transparent_2px_5px,#000_5px_6px,transparent_6px_10px)] opacity-80" aria-hidden="true" />
                 </div>
@@ -354,7 +354,10 @@ export default function Home() {
       <section className="mx-auto grid max-w-6xl items-center gap-10 px-5 pb-16 lg:grid-cols-2">
         <Reveal>
           <h2 className="font-display text-4xl uppercase leading-[1.02] tracking-wide sm:text-7xl">One city. <span className="neon-pink">Real access.</span> <span className="neon-gold">Real answers.</span> Join us.</h2>
-          <p className="mt-6 text-slate-200">{EVENT.dateLabel} | {EVENT.city}</p>
+          <p className="mt-6 text-slate-200">{EVENT.dateLabel} · {EVENT.timeLabel}</p>
+          <p className="mt-1 text-slate-200">
+            📍 <a href={EVENT.mapsUrl} target="_blank" rel="noreferrer" className="font-semibold text-gold-300 underline underline-offset-4">{EVENT.venue}</a>
+          </p>
         </Reveal>
         <Reveal delay={120}><Photo src={IMG.closing} alt="Event venue" className="h-72 w-full rounded-2xl ring-2 ring-gold-400/40" /></Reveal>
       </section>

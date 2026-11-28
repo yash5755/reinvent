@@ -4,12 +4,14 @@ export const EVENT = {
   short: "re:Invent Watch & Build Party Mysuru",
   tagline: "Watch re:Invent live with the builder community in Mysuru.",
   dateLabel: "Fri, 4 December 2026",
-  dateShort: "Fri, 4 Dec 2026",       // used where space is tight (mobile badges)   // Mysuru date per the AWS Builder Center listing
-  startISO: "2026-12-04T09:00:00+05:30", // TODO: confirm start time (matches first agenda item)
-  timeLabel: "Time to be announced",   // TODO
+  dateShort: "Fri, 4 Dec 2026",       // used where space is tight (mobile badges)
+  startISO: "2026-12-04T17:30:00+05:30", // countdown target (doors open)
+  timeLabel: "5:30 PM to 9:30 PM IST",
   weekLabel: "Nov 30 to Dec 4, 2026",  // re:Invent week in Las Vegas
   city: "Mysuru, Karnataka",
-  venue: "Venue to be announced",      // TODO: full venue name + address
+  venue: "Atmosphere, Mysuru",
+  mapsUrl: "https://maps.app.goo.gl/tjxNPh26W1gfWRZ49",
+  // Keep in sync with backend EVENT_* defaults in backend/utils/emailService.js (used in emails).
   organiser: "Yashwanth R, AWS Student Builder Group, VVCE, Mysuru",
   contactEmail: "awscloudclub@vvce.ac.in",
   builderIdSignupUrl: "https://profile.aws.amazon.com/", // TODO: confirm official Builder ID signup link
@@ -36,6 +38,7 @@ export const AGENDA = [
 ];
 
 export const FAQS = [
+  { q: "Where and when is it?", a: "Atmosphere, Mysuru on Fri, 4 December 2026, from 5:30 PM to 9:30 PM IST. The map link is on the home page and in your confirmation email." },
   { q: "Is registration free?", a: "Yes, registration and entry are completely free. Seats are limited, so register early." },
   { q: "What do participants get?", a: "Every participant gets $25 in AWS credits plus a swag bag: a premium AWS pen, a PopSocket, a sticker sheet, stickers and extra pens." },
   { q: "Do I need an AWS Builder ID?", a: "Yes. You can create one for free in about two minutes using the link on the registration page." },
