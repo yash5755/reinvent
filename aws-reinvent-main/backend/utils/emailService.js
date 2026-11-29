@@ -1,6 +1,5 @@
 import nodemailer from "nodemailer";
 import { escapeHtml } from "./security.js";
-import { generatePoster } from "./poster.js";
 
 /**
  * Email goes out through Amazon SES's SMTP interface (same approach as RakthaMitra).
@@ -151,20 +150,9 @@ export const sendDecisionEmail = (app, decision) => {
          ${whereWhen()}
          <p style="font-size:14px;line-height:1.6;margin:0 0 8px;">Open your QR pass on the status page and show it at the entrance. You can also print it.</p>
          <p style="font-size:14px;line-height:1.6;margin:0 0 8px;">Food preference on file: <b>${escapeHtml(app.food_preference || "-")}</b>.</p>
-         <p style="font-size:14px;line-height:1.6;margin:0 0 8px;">We have attached a personalised poster to this email — share it on LinkedIn to let your network know you&apos;re attending!</p>
          <p style="font-size:14px;line-height:1.6;margin:0;">Please arrive by 5:30 PM. Bring a charged laptop and your AWS Builder ID. See you there!</p>
          ${button(`${SITE_URL()}/status`, "Open my QR pass")}`
       ),
-      attachments: [{
-        filename: `reinvent-mysuru-${(app.full_name || "attendee").replace(/[^A-Za-z0-9]+/g, "-").toLowerCase()}.svg`,
-        content: Buffer.from(generatePoster({
-          full_name: app.full_name,
-          dateLabel: EVENT_DATE(),
-          timeLabel: EVENT_TIME(),
-          venue: EVENT_VENUE(),
-        })),
-        contentType: "image/svg+xml",
-      }],
     });
   }
   if (decision === "rejected") {
