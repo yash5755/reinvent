@@ -72,14 +72,14 @@ const shell = (heading, bodyHtml) => `
 const button = (href, label) =>
   `<p style="margin:22px 0 0;"><a href="${escapeHtml(href)}" style="display:inline-block;background:linear-gradient(90deg,#ff1f8e,#ffc72e);color:#000;text-decoration:none;font-weight:800;padding:12px 24px;border-radius:999px;">${escapeHtml(label)}</a></p>`;
 
-async function send({ to, subject, html, text, devLog }) {
+async function send({ to, subject, html, text, devLog, attachments }) {
   const t = transporter();
   if (!t) {
     if (isProd()) {
       console.error("EMAIL_USER / EMAIL_PASS are not set. Cannot send email in production.");
       return { success: false, message: "Email is not configured" };
     }
-    console.log(`[DEV EMAIL] to=${to} subject="${subject}" ${devLog ?? ""}`);
+    console.log(`[DEV EMAIL] to=${to} subject="${subject}" ${devLog ?? ""}${attachments?.length ? ` attachments=${attachments.map(a => a.filename).join(",")}` : ""}`);
     return { success: true, fallback: true };
   }
   try {
@@ -90,8 +90,9 @@ async function send({ to, subject, html, text, devLog }) {
       subject,
       html,
       text,
+      ...(attachments?.length ? { attachments } : {}),
     });
-    console.log(JSON.stringify({ t: new Date().toISOString(), event: "email.sent", messageId: info.messageId }));
+    console.log(JSON.stringify({ t: new Date().toISOString(), event: "email.sent", messageId: info.messageId, attachments: attachments?.map(a => a.filename) ?? [] }));
     return { success: true };
   } catch (err) {
     console.error("Failed to send email via SES SMTP:", err.message);
