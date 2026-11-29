@@ -43,29 +43,16 @@ const ITEMS = [
 export default function Swag() {
   return (
     <section id="swag" className="relative mx-auto max-w-6xl px-4 pb-16 sm:px-5 sm:pb-24">
-      <Reveal variant="blur">
-        <p className="text-xs font-semibold uppercase tracking-[0.3em] text-neon-400">Every participant takes home</p>
-        <h2 className="mt-3 font-display text-4xl uppercase tracking-wide sm:text-6xl">The <span className="neon-gold">jackpot</span> goodie bag</h2>
-        <p className="mt-3 max-w-2xl text-lg text-slate-200"><strong className="text-gold-300">Registration is 100% free.</strong> Show up, build, and leave with premium swag and $25 in AWS credits.</p>
+        <Reveal variant="blur">
+        <p className="text-xs font-semibold uppercase tracking-[0.3em] text-neon-400">What you take home</p>
+        <h2 className="mt-3 font-display text-4xl uppercase tracking-wide sm:text-6xl">The <span className="neon-gold">goodie bag</span></h2>
+        <p className="mt-3 max-w-2xl text-lg text-slate-200"><strong className="text-gold-300">Registration is 100% free.</strong> Every confirmed attendee gets a swag bag of AWS goodies. AWS Credits will be used for the hands-on build session during the event.</p>
       </Reveal>
 
       <div className="mt-10 grid items-stretch gap-6 lg:grid-cols-12">
-        {/* Headline prize: $25 AWS credits */}
-        <Reveal className="lg:col-span-5" variant="zoom">
-          <Tilt max={6} className="rounded-3xl">
-            <div className="bulbs relative h-full overflow-hidden rounded-3xl bg-gradient-to-br from-gold-300 via-gold-400 to-gold-600 p-6 text-black sm:p-8">
-              <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full border-[14px] border-dashed border-black/15 motion-safe:animate-[spin_30s_linear_infinite]" />
-              <p className="relative text-xs font-bold uppercase tracking-[0.3em]">Main prize · for everyone</p>
-              <p className="relative mt-4 font-display text-[7rem] leading-none sm:text-[9rem]">$25</p>
-              <p className="relative -mt-2 font-display text-4xl uppercase tracking-wide sm:text-5xl">AWS credits</p>
-              <p className="relative mt-4 max-w-xs text-sm font-medium text-black/75">Put them towards your next build on AWS. Every participant gets them, no extra steps.</p>
-              <Link href="/register" className="btn-shine relative mt-6 inline-block rounded-full bg-black px-7 py-3 text-sm font-bold uppercase tracking-wider text-gold-300 transition duration-300 hover:scale-105">Register free</Link>
-            </div>
-          </Tilt>
-        </Reveal>
-
+        {/* Removed: $25 AWS credits are for the build session, not for individual distribution */}
         {/* Physical swag */}
-        <div className="grid gap-4 sm:grid-cols-2 lg:col-span-7">
+        <div className="grid gap-4 sm:grid-cols-2 lg:col-span-7 lg:col-start-1">
           {ITEMS.map(([icon, title, body], i) => (
             <Reveal key={title} delay={i * 90} className={i === ITEMS.length - 1 ? "sm:col-span-2" : ""}>
               <div className="group flex h-full items-center gap-5 rounded-2xl border border-gold-400/25 bg-panel p-4 transition sm:p-5 duration-300 hover:-translate-y-1 hover:border-gold-400/70 hover:shadow-[0_0_28px_rgba(255,199,46,.2)]">

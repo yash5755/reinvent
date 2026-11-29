@@ -1,5 +1,6 @@
 import nodemailer from "nodemailer";
 import { escapeHtml } from "./security.js";
+import { generatePoster } from "./poster.js";
 
 /**
  * Email goes out through Amazon SES's SMTP interface (same approach as RakthaMitra).
@@ -130,7 +131,7 @@ export const sendRegistrationEmail = (app) =>
          <tr><td style="padding:4px 0;color:#8f84a3;">Food preference</td><td style="padding:4px 0;">${escapeHtml(app.food_preference || "-")}</td></tr>
          <tr><td style="padding:4px 0;color:#8f84a3;">Status</td><td style="padding:4px 0;color:#ffd45c;font-weight:700;">Pending review</td></tr>
        </table>
-       <p style="font-size:14px;line-height:1.6;margin:0 0 12px;">We confirm seats in batches. Once you are confirmed you will get another email with your QR attendee pass. Every participant takes home <b style="color:#ffd45c;">$25 AWS credits</b> and a goodie bag.</p>
+       <p style="font-size:14px;line-height:1.6;margin:0 0 12px;">We confirm seats in batches. Once you are confirmed you will get another email with your attendee pass and venue details. Everyone gets a swag bag on the day.</p>
        ${button(`${SITE_URL()}/status`, "Check my status")}`
     ),
   });
@@ -149,9 +150,20 @@ export const sendDecisionEmail = (app, decision) => {
          ${whereWhen()}
          <p style="font-size:14px;line-height:1.6;margin:0 0 8px;">Open your QR pass on the status page and show it at the entrance. You can also print it.</p>
          <p style="font-size:14px;line-height:1.6;margin:0 0 8px;">Food preference on file: <b>${escapeHtml(app.food_preference || "-")}</b>.</p>
+         <p style="font-size:14px;line-height:1.6;margin:0 0 8px;">We have attached a personalised poster to this email — share it on LinkedIn to let your network know you&apos;re attending!</p>
          <p style="font-size:14px;line-height:1.6;margin:0;">Please arrive by 5:30 PM. Bring a charged laptop and your AWS Builder ID. See you there!</p>
          ${button(`${SITE_URL()}/status`, "Open my QR pass")}`
       ),
+      attachments: [{
+        filename: `reinvent-mysuru-${(app.full_name || "attendee").replace(/[^A-Za-z0-9]+/g, "-").toLowerCase()}.svg`,
+        content: Buffer.from(generatePoster({
+          full_name: app.full_name,
+          dateLabel: EVENT_DATE(),
+          timeLabel: EVENT_TIME(),
+          venue: EVENT_VENUE(),
+        })),
+        contentType: "image/svg+xml",
+      }],
     });
   }
   if (decision === "rejected") {

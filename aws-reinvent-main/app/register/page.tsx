@@ -162,8 +162,7 @@ export default function RegisterPage() {
           </div>
 
           <div className="rise rounded-2xl border border-gold-400/30 bg-panel p-5" style={{ animationDelay: "250ms" }}>
-            <p className="text-xs font-semibold uppercase tracking-[0.25em] text-gold-300">Every participant gets</p>
-            <p className="mt-2 font-display text-4xl leading-none text-sunset sm:text-5xl">$25 AWS credits</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.25em] text-gold-300">Swag bag for every attendee</p>
             <ul className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1.5 text-sm text-slate-300">
               {["Premium AWS pen", "PopSocket", "Sticker sheet", "Stickers", "More pens"].map((s) => (
                 <li key={s} className="flex items-center gap-2"><span className="text-gold-400">♦</span>{s}</li>

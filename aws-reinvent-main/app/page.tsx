@@ -21,10 +21,10 @@ const H2 = "font-display text-4xl uppercase leading-[1.05] tracking-wide sm:text
 const EYEBROW = "text-xs font-semibold uppercase tracking-[0.3em]";
 
 const SUITS = [
-  ["♠", "Watch", "Selected re:Invent content on the big screen, such as a keynote or a recap.", "text-sky-300"],
-  ["♥", "Build", "Hands-on with AWS services in a guided workshop, lab or build challenge.", "text-neon-400"],
-  ["♦", "Connect", "Meet local builders you might not otherwise cross paths with.", "text-gold-300"],
-  ["♣", "Celebrate", "Bring a piece of re:Invent to Mysuru and enjoy it together.", "text-emerald-300"],
+  ["♠", "Watch", "Stream selected re:Invent content live together — a keynote or a highlight reel — as it happens in Las Vegas.", "text-sky-300"],
+  ["♥", "Build", "Hands-on with AWS using credits provided for the build session. Work in teams on a real mini-project during the event.", "text-neon-400"],
+  ["♦", "Connect", "Meet Mysuru builders you might not otherwise cross paths with. Swap ideas, questions and contact details.", "text-gold-300"],
+  ["♣", "Celebrate", "Be part of re:Invent week from home, in good company.", "text-emerald-300"],
 ] as const;
 
 export default function Home() {
@@ -45,12 +45,12 @@ export default function Home() {
               <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-neon-500" /> <span className="whitespace-nowrap">Free registration · {EVENT.dateShort}</span>
             </p>
             <h1 style={{ animationDelay: "250ms" }} className="rise font-display text-[3.4rem] uppercase leading-[0.95] tracking-wide sm:text-8xl">
-              <span className="block neon-pink animate-flicker">Las Vegas</span>
-              <span className="block font-serif text-2xl normal-case italic text-gold-200 sm:text-5xl">comes to</span>
+              <span className="block neon-pink animate-flicker">re:Invent</span>
+              <span className="block font-serif text-2xl normal-case italic text-gold-200 sm:text-5xl">Watch &amp; Build Party</span>
               <span className="block neon-gold">Mysuru</span>
             </h1>
             <p style={{ animationDelay: "450ms" }} className="rise mt-5 max-w-xl text-base text-slate-200 sm:mt-6 sm:text-lg">
-              Can't be in Las Vegas for re:Invent? Watch the keynote, build hands-on with AWS and meet local builders at the Mysuru Watch &amp; Build Party. Vegas lights, New York hustle, Mysuru hospitality.
+              Can't make it to Las Vegas? AWS re:Invent still happens there. We bring a piece of it here — watch selected sessions live, build hands-on with AWS, and connect with Mysuru's builder community.
             </p>
             <div style={{ animationDelay: "600ms" }} className="rise mt-7 flex flex-col gap-3 sm:mt-8 sm:flex-row sm:flex-wrap">
               <Link href="/register" className="rounded-full bg-gradient-to-r from-neon-500 to-gold-400 btn-shine px-8 py-3.5 text-center text-sm font-bold uppercase tracking-wider text-black shadow-[0_0_24px_rgba(255,31,142,.5)] transition duration-300 hover:scale-105 hover:shadow-[0_0_36px_rgba(255,31,142,.8)]">Reserve your seat</Link>
@@ -65,12 +65,12 @@ export default function Home() {
               <div className="ticket overflow-hidden rounded-2xl bg-gradient-to-br from-gold-300 via-gold-400 to-gold-500 text-black shadow-2xl">
                 <div className="flex items-center justify-between gap-3 bg-black px-4 py-3 sm:px-6">
                   <Logo />
-                  <span className="font-display text-base tracking-widest text-gold-300 sm:text-xl">Boarding Pass</span>
+                  <span className="font-display text-base tracking-widest text-gold-300 sm:text-xl">Watch &amp; Build</span>
                 </div>
                 <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 pt-5 sm:px-6 sm:pt-6">
                   <div><p className="font-display text-4xl leading-none sm:text-5xl">LAS</p><p className="text-xs font-semibold uppercase">Las Vegas, NV</p></div>
                   <span className="text-3xl">✈</span>
-                  <div className="text-right"><p className="font-display text-4xl leading-none sm:text-5xl">MYS</p><p className="text-xs font-semibold uppercase">Mysuru, KA</p></div>
+                  <div><p className="font-display text-4xl leading-none sm:text-5xl">MYS</p><p className="text-xs font-semibold uppercase">Mysuru, KA</p></div>
                 </div>
                 <div className="mt-5 border-t-2 border-dashed border-black/40 px-4 py-5 sm:px-6">
                   <dl className="grid grid-cols-2 gap-4 text-sm">
@@ -87,19 +87,20 @@ export default function Home() {
         </div>
       </section>
 
-      <Marquee items={["re:Invent Watch & Build Party", "Mysuru", EVENT.dateLabel, "Free registration", "$25 AWS credits for everyone", "Premium swag", "Limited seats"]} />
+      <Marquee items={["re:Invent Watch & Build Party", "Mysuru", EVENT.dateLabel, "Free registration", "Watch · Build · Connect", "Limited seats"]} />
 
       {/* THREE CITIES */}
       <section id="cities" className="relative mx-auto max-w-6xl px-4 py-16 sm:px-5 sm:py-24">
         <Reveal variant="blur">
           <p className={`${EYEBROW} text-neon-400`}>One night, three cities</p>
           <h2 className={`${H2} mt-3`}>From the Strip to the Palace City</h2>
+          <p className="mt-3 max-w-2xl text-slate-300">re:Invent takes place in Las Vegas. This is a local Watch &amp; Build Party, where we stream selected sessions and run our own hands-on build session together.</p>
         </Reveal>
         <div className="mt-10 grid gap-6 md:grid-cols-3">
           {([
-            ["Las Vegas", "The main stage", "re:Invent happens here, " + EVENT.weekLabel + ". The announcements start in Las Vegas and we bring them to you.", CITY_PHOTOS.vegas, "neon-box-pink", "neon-pink"],
-            ["New York", "The hustle", "Fast, hands-on and builder-first. Team up, pick a problem, and ship something small and real.", CITY_PHOTOS.nyc, "neon-box-gold", "neon-gold"],
-            ["Mysuru", "Home turf", "The City of Palaces plays host. Meet the local community and talk shop over lunch.", CITY_PHOTOS.mysuru, "shadow-[0_0_0_1px_rgba(34,211,238,.5),0_0_22px_rgba(34,211,238,.3)]", "neon-cyan"],
+            ["Las Vegas", "The main stage", "re:Invent takes place in Las Vegas. The biggest cloud and AI announcements happen there, and we stream selected sessions live for you.", CITY_PHOTOS.vegas, "neon-box-pink", "neon-pink"],
+            ["New York", "Builder spirit", "New York hustle: focused, fast and builder-first. We channel that energy into our hands-on build challenge during the event.", CITY_PHOTOS.nyc, "neon-box-gold", "neon-gold"],
+            ["Mysuru", "Our city", "The City of Palaces plays host. Local builders, one room, great company.", CITY_PHOTOS.mysuru, "shadow-[0_0_0_1px_rgba(34,211,238,.5),0_0_22px_rgba(34,211,238,.3)]", "neon-cyan"],
           ] as const).map(([city, tag, body, photos, box, glow], i) => (
             <Reveal key={city} delay={i * 130} variant="zoom">
               <Tilt className={`group overflow-hidden rounded-2xl ${box}`}>
@@ -143,7 +144,8 @@ export default function Home() {
       <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-5 sm:pb-16 sm:pb-24">
         <Reveal>
           <p className={`${EYEBROW} text-gold-300`}>What happens at the party</p>
-          <h2 className={`${H2} mt-3`}>Deal yourself in</h2>
+          <h2 className={`${H2} mt-3`}>Watch · Build · Connect</h2>
+          <p className="mt-3 max-w-2xl text-slate-300">This is <strong className="text-white">not</strong> a re:Invent replacement. It is a local community party running during re:Invent week. We watch selected sessions together and run our own hands-on build session.</p>
         </Reveal>
         <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {SUITS.map(([suit, title, body, color], i) => (
@@ -196,11 +198,11 @@ export default function Home() {
         </Reveal>
         <Reveal delay={120} variant="right">
           <p className={`${EYEBROW} text-neon-400`}>{EVENT.weekLabel}</p>
-          <h2 className={`${H2} mt-3`}>Why this week matters right now</h2>
+          <h2 className={`${H2} mt-3`}>What is a Watch &amp; Build Party?</h2>
           <div className="mt-6 space-y-4 text-sm leading-relaxed text-slate-200">
-            <p>New services are launching. Architectures are shifting. The decisions you make next matter.</p>
-            <p>From startups to enterprises, AWS re:Invent is where the cloud and AI community comes together to work through what's next. Over 2,200 sessions, 70% of them interactive. Experts who share what worked and what didn't.</p>
-            <p>This party is run by local community leaders. Everyone is welcome, students and non-students, new builders and experienced ones.</p>
+            <p>AWS re:Invent itself happens in Las Vegas. A Watch &amp; Build Party is an official local community event that runs <strong className="text-white">during re:Invent week</strong>, organised by community leaders and supported by AWS.</p>
+            <p>We stream selected re:Invent sessions — a keynote, an announcement or a recap — so you can follow the week live. We also run our own hands-on build session, where you team up and work with AWS.</p>
+            <p>This party is run by the AWS Student Builder Group, VVCE. Everyone is welcome: students, working professionals and anyone curious about cloud and AI.</p>
           </div>
         </Reveal>
       </section>
@@ -265,7 +267,7 @@ export default function Home() {
         <div className="relative flex h-full flex-col items-center px-5 pt-14 text-center sm:pt-20">
           <Reveal variant="blur">
             <p className="inline-block rounded-full border border-gold-400/50 bg-black/50 px-4 py-1.5 text-xs uppercase tracking-[0.3em] text-gold-200 backdrop-blur">{EVENT.dateLabel} · {EVENT.city}</p>
-            <h2 className="mt-5 font-display text-6xl uppercase leading-[0.95] tracking-wide sm:text-8xl"><span className="block font-serif text-2xl normal-case italic text-gold-200 sm:text-4xl">Welcome to fabulous</span><span className="neon-gold">Mysuru</span></h2>
+            <h2 className="mt-5 font-display text-6xl uppercase leading-[0.95] tracking-wide sm:text-8xl"><span className="block font-serif text-2xl normal-case italic text-gold-200 sm:text-4xl">Watch &amp; Build Party</span><span className="neon-gold">Mysuru</span></h2>
           </Reveal>
           <div className="mt-auto pb-10">
             <Reveal delay={200}>
@@ -320,11 +322,11 @@ export default function Home() {
             <div className="pointer-events-none absolute -right-2 top-10 hidden rotate-12 font-display text-8xl text-gold-400/30 md:block">FREE</div>
             <div className="relative max-w-2xl">
               <p className={`${EYEBROW} text-gold-300`}>Free for builders</p>
-              <h2 className={`${H2} mt-3`}>Your <span className="neon-gold">golden ticket</span> to the party.</h2>
-              <p className="mt-3 text-slate-300">Watch re:Invent live, learn, build and connect with the Mysuru builder community. Pre-registration only, no on-site sign-up.</p>
+              <h2 className={`${H2} mt-3`}>Free entry. <span className="text-sunset">Your seat.</span></h2>
+              <p className="mt-3 text-slate-300">Watch re:Invent live, run a hands-on build, and connect with the Mysuru builder community. Pre-registration only, no on-site sign-up.</p>
               <Link href="/register" className="mt-6 inline-block rounded-xl bg-gradient-to-r from-neon-500 to-gold-400 px-8 py-3.5 text-sm font-bold uppercase tracking-wider text-black transition hover:scale-105">Register for free</Link>
               <div className="mt-8 grid max-w-xl grid-cols-1 gap-3 sm:grid-cols-2">
-                {[["Free Registration", "Open to everyone"], ["$25 AWS Credits", "For every participant"], ["Premium Swag", "Pen, PopSocket, stickers"], ["Limited Seats", "Register early"]].map(([t, s]) => (
+                {[["Free Registration", "Open to everyone"], ["Hands-on Build", "AWS Credits power the session"], ["Premium Swag", "Pen, PopSocket, stickers"], ["Limited Seats", "Register early"]].map(([t, s]) => (
                   <div key={t} className="flex items-center gap-3 rounded-xl border border-white/10 bg-black/40 p-4 transition hover:border-gold-400/60">
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-dashed border-white/80 bg-neon-600 text-sm">♦</span>
                     <div><p className="text-sm font-semibold">{t}</p><p className="text-xs text-slate-400">{s}</p></div>
@@ -353,7 +355,7 @@ export default function Home() {
       {/* CLOSING */}
       <section className="mx-auto grid max-w-6xl items-center gap-10 px-5 pb-16 lg:grid-cols-2">
         <Reveal>
-          <h2 className="font-display text-4xl uppercase leading-[1.02] tracking-wide sm:text-7xl">One city. <span className="neon-pink">Real access.</span> <span className="neon-gold">Real answers.</span> Join us.</h2>
+          <h2 className="font-display text-4xl uppercase leading-[1.02] tracking-wide sm:text-7xl">Watch together. Build together. <span className="neon-pink">Mysuru.</span></h2>
           <p className="mt-6 text-slate-200">{EVENT.dateLabel} · {EVENT.timeLabel}</p>
           <p className="mt-1 text-slate-200">
             📍 <a href={EVENT.mapsUrl} target="_blank" rel="noreferrer" className="font-semibold text-gold-300 underline underline-offset-4">{EVENT.venue}</a>
@@ -371,7 +373,7 @@ export default function Home() {
           { title: "Help", links: [["Contact the organisers", `mailto:${EVENT.contactEmail}`], ["My registration status", "/status"]] },
         ]} />
       </div>
-      <Marquee items={["What happens in Las Vegas streams to Mysuru", "Build. Watch. Connect. Celebrate", "See you on " + EVENT.dateLabel]} />
+      <Marquee items={["Watch · Build · Connect", "Mysuru", EVENT.dateLabel, "Free registration", "What happens in Vegas streams to Mysuru", "See you on " + EVENT.dateLabel]} />
       <SiteFooter />
       <BackToTop />
     </main>
