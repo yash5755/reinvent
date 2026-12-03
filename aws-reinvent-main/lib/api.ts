@@ -4,10 +4,12 @@
 export class ApiError extends Error {
   status: number;
   field?: string;
-  constructor(message: string, status: number, field?: string) {
+  code?: string;
+  constructor(message: string, status: number, field?: string, code?: string) {
     super(message);
     this.status = status;
     this.field = field;
+    this.code = code;
   }
 }
 
@@ -25,7 +27,7 @@ export async function api<T = any>(path: string, opts: { method?: string; body?:
   }
   let data: any = null;
   try { data = await res.json(); } catch { /* empty body */ }
-  if (!res.ok) throw new ApiError(data?.message || `Request failed (${res.status})`, res.status, data?.field);
+  if (!res.ok) throw new ApiError(data?.message || `Request failed (${res.status})`, res.status, data?.field, data?.code);
   return data as T;
 }
 

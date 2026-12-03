@@ -9,6 +9,10 @@ const OTP_MAX_ATTEMPTS = 5;
 const OTP_RESEND_SECONDS = 60;
 const OTP_TTL_SECONDS = 600;
 const SESSION_DAYS = parseInt(process.env.SESSION_DAYS || "7", 10);
+// Admin sessions expire faster. The signed-in token is valid for SESSION_DAYS, but
+// admin-only routes additionally check that the cookie was issued within ADMIN_SESSION_HOURS.
+// Changing ADMIN_SESSION_HOURS in the env instantly locks out all existing admin sessions.
+const ADMIN_SESSION_HOURS = parseInt(process.env.ADMIN_SESSION_HOURS || "4", 10);
 
 const emailSchema = z.string().trim().toLowerCase().email().max(254);
 const sendSchema = z.object({ email: emailSchema });

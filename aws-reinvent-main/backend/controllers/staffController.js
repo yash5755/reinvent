@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { Application, CheckIn, Checkpoint, Decision, ScanEvent, User, getSettings } from "../models/index.js";
-import { sendDecisionEmail, sendModeratorInviteEmail } from "../utils/emailService.js";
+import { sendDecisionEmail, sendCustomEmail, sendModeratorInviteEmail } from "../utils/emailService.js";
 import { newAttendeeId, sha256 } from "../utils/security.js";
 import { adminEmails } from "../middlewares/auth.js";
 
@@ -81,6 +81,17 @@ export const backfillPasses = async (_req, res) => {
   const missing = await Application.find({ status: "accepted", attendee_id: { $exists: false } }).select("_id");
   for (const m of missing) await ensureAttendeeId(m._id);
   res.json({ success: true, count: missing.length });
+};
+
+/** Reject every pending application at once. Only pending ones are touched. */
+export const rejectAllPending = async (req, res) => {
+  const pending = await Application.find({ status: "pending" }).select("_id email full_name");
+  if (pending.length === 0) return res.json({ success: true, count: 0 });
+  await Application.updateMany({ status: "pending" }, { $set: { status: "rejected", reviewed_by: req.user._id, reviewed_at: new Date() } });
+  await Decision.insertMany(pending.map((a) => ({ application: a._id, reviewer: req.user._id, decision: "rejected", note: "Bulk reject – seats full" })));
+  pending.forEach((a) => sendDecisionEmail(a, "rejected").catch((e) => console.error("bulk reject email:", e.message)));
+  console.log(JSON.stringify({ t: new Date().toISOString(), event: "bulk_reject", by: String(req.user._id), count: pending.length }));
+  res.json({ success: true, count: pending.length });
 };
 
 /* ------------------------------ check-in points ------------------------------ */
@@ -299,6 +310,48 @@ export const addModerator = async (req, res) => {
 export const removeModerator = async (req, res) => {
   await User.updateOne({ _id: req.params.id, role: "moderator" }, { $set: { role: "attendee" } });
   res.json({ success: true });
+};
+
+/* ------------------------------ bulk email ------------------------------ */
+
+const bulkEmailSchema = z.object({
+  audience: z.enum(["accepted", "rejected", "pending", "all"]),
+  subject: z.string().trim().min(2).max(200),
+  body: z.string().trim().min(10).max(8000),
+  test_only: z.boolean().default(false),
+});
+
+/** Send a custom email to a filtered set of applicants (or just to the admin as a test). */
+export const sendBulkEmail = async (req, res) => {
+  const parsed = bulkEmailSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ success: false, message: parsed.error.issues[0]?.message || "Invalid request" });
+  const { audience, subject, body, test_only } = parsed.data;
+
+  const filter = audience === "all" ? {} : { status: audience };
+  const recipients = test_only
+    ? [{ email: req.user.email, full_name: req.user.email }]
+    : await Application.find(filter).select("email full_name").lean();
+
+  if (recipients.length === 0) return res.json({ success: true, sent: 0, message: "No recipients match that audience." });
+
+  res.json({ success: true, sent: recipients.length, preview: recipients.slice(0, 5).map((r) => r.email) });
+
+  // Send in the background — after the HTTP response so the request doesn't time out for 400 emails.
+  (async () => {
+    let ok = 0, failed = 0;
+    for (const r of recipients) {
+      try {
+        await sendCustomEmail({ to: r.email, full_name: r.full_name, subject, body });
+        ok++;
+      } catch (e) {
+        failed++;
+        console.error("bulk email failed:", r.email, e.message);
+      }
+      // 10 per second → stays under SES's default 14/s sending rate.
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    console.log(JSON.stringify({ t: new Date().toISOString(), event: "bulk_email", by: String(req.user._id), audience, subject, sent: ok, failed }));
+  })();
 };
 
 const settingsSchema = z.object({

@@ -187,3 +187,26 @@ export const sendModeratorInviteEmail = (to) =>
        ${button(`${SITE_URL()}/moderator`, "Open the check-in console")}`
     ),
   });
+
+/**
+ * Custom broadcast email sent from the admin compose box.
+ * The admin-written body is plain text; we convert \n to <br> so it respects line breaks.
+ * No markdown or HTML allowed from the admin — avoids XSS.
+ */
+export const sendCustomEmail = ({ to, full_name, subject, body }) => {
+  // Personalise the salutation: replace {{name}} in subject/body if the admin used it.
+  const personalise = (s) => s.replace(/\{\{name\}\}/gi, escapeHtml(full_name || to));
+  const bodyLines = personalise(escapeHtml(body)).replace(/\n/g, "<br/>");
+  return send({
+    to,
+    subject: personalise(subject),
+    text: `Hi ${full_name || to},\n\n${body}\n\n— ${ORGANISER}`,
+    html: shell(
+      `${escapeHtml(personalise(subject))}`,
+      `<p style="font-size:14px;line-height:1.75;margin:0 0 16px;">Hi <b>${escapeHtml(full_name || to)}</b>,</p>
+       <div style="font-size:14px;line-height:1.75;color:#e8e1f2;margin:0 0 20px;">${bodyLines}</div>
+       ${whereWhen()}
+       ${button(`${SITE_URL()}/status`, "My registration status")}`
+    ),
+  });
+};

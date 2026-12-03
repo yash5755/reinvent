@@ -4,6 +4,7 @@ import { otpSendLimiter, otpVerifyLimiter, registerLimiter } from "../middleware
 import * as auth from "../controllers/authController.js";
 import * as apps from "../controllers/applicationController.js";
 import * as staff from "../controllers/staffController.js";
+import { rejectAllPending, sendBulkEmail } from "../controllers/staffController.js";
 
 const r = Router();
 r.use(loadUser);
@@ -31,6 +32,8 @@ r.post("/staff/applications/:id/review", requireAdmin, staff.review);
 r.delete("/staff/applications/:id", requireAdmin, staff.deleteApplication);
 r.post("/staff/applications/:id/pass", requireAdmin, staff.generatePass);
 r.post("/admin/backfill-passes", requireAdmin, staff.backfillPasses);
+r.post("/admin/reject-all-pending", requireAdmin, staff.rejectAllPending);
+r.post("/admin/send-email", requireAdmin, staff.sendBulkEmail);
 r.get("/admin/moderators", requireAdmin, staff.listModerators);
 r.post("/admin/moderators", requireAdmin, staff.addModerator);
 r.delete("/admin/moderators/:id", requireAdmin, staff.removeModerator);

@@ -6,9 +6,11 @@ import { QRCodeSVG } from "qrcode.react";
 import SiteNav from "@/components/SiteNav";
 import OtpLogin from "@/components/OtpLogin";
 import { useSession } from "@/components/useSession";
-import { api, errMsg } from "@/lib/api";
+import { api, errMsg, ApiError } from "@/lib/api";
 import CheckInConsole from "@/components/CheckInConsole";
 import CheckpointManager from "@/components/CheckpointManager";
+import BulkEmailComposer from "@/components/BulkEmailComposer";
+import { signOut } from "@/components/useSession";
 
 type Row = {
   id: string;
@@ -70,7 +72,8 @@ function Bars({ title, data }: { title: string; data: [string, number][] }) {
 export default function AdminPage() {
   const { session, loading } = useSession();
   const [role, setRole] = useState<string | null | undefined>(undefined);
-  const [activeTab, setActiveTab] = useState<"overview" | "review" | "scanner" | "records">("overview");
+  const [activeTab, setActiveTab] = useState<"overview" | "review" | "scanner" | "records" | "email">("overview");
+  const [rejectBusy, setRejectBusy] = useState(false);
   const [rows, setRows] = useState<Row[]>([]);
   const [mods, setMods] = useState<Mod[]>([]);
   const [modEmail, setModEmail] = useState("");
@@ -87,12 +90,12 @@ export default function AdminPage() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const tab = params.get("tab");
-    if (tab === "scanner" || tab === "records" || tab === "overview" || tab === "review") {
+    if (tab === "scanner" || tab === "records" || tab === "overview" || tab === "review" || tab === "email") {
       setActiveTab(tab);
     }
   }, []);
 
-  function switchTab(t: "overview" | "review" | "scanner" | "records") {
+  function switchTab(t: "overview" | "review" | "scanner" | "records" | "email") {
     setActiveTab(t);
     try {
       const url = new URL(window.location.href);
@@ -176,6 +179,31 @@ export default function AdminPage() {
       loadSettings();
     }
   }, [session, loadMods, loadRows, loadSettings]);
+
+  // Auto-logout when the server says the admin session has expired.
+  async function guardedApi<T = unknown>(call: () => Promise<T>): Promise<T> {
+    try { return await call(); }
+    catch (e) {
+      if (e instanceof ApiError && e.code === "admin_session_expired") {
+        toast.error("Your admin session expired. Signing you out now...");
+        setTimeout(() => signOut().then(() => window.location.href = "/admin"), 2000);
+      }
+      throw e;
+    }
+  }
+
+  async function rejectAllPending() {
+    const pending = rows.filter((r) => r.status === "pending").length;
+    if (pending === 0) return toast.error("No pending applications to reject.");
+    if (!confirm(`Reject all ${pending} pending application${pending === 1 ? "" : "s"}?\n\nEach person will receive a rejection email. This cannot be undone.`)) return;
+    setRejectBusy(true);
+    try {
+      const r = await guardedApi(() => api<{ count: number }>("/admin/reject-all-pending", { method: "POST" }));
+      toast.success(`${r.count} application${r.count !== 1 ? "s" : ""} rejected and notification emails sent.`);
+      await loadRows();
+    } catch (e) { toast.error(errMsg(e)); }
+    setRejectBusy(false);
+  }
 
   async function saveSettings(patch: { applications_open?: boolean; whatsapp_group_url?: string }) {
     try {
@@ -455,6 +483,17 @@ export default function AdminPage() {
                 >
                   <span>📋</span> Scan Records
                 </button>
+                <button
+                  type="button"
+                  onClick={() => switchTab("email")}
+                  className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${
+                    activeTab === "email"
+                      ? "bg-accent text-white shadow"
+                      : "bg-panel text-slate-300 hover:bg-white/10"
+                  }`}
+                >
+                  <span>📧</span> Send Email
+                </button>
               </div>
 
               {/* TAB 1: OVERVIEW & STAFF */}
@@ -480,6 +519,12 @@ export default function AdminPage() {
                     >
                       <span>📝</span> Open Review Console {count("pending") > 0 && `(${count("pending")})`}
                     </button>
+                    {count("pending") > 0 && (
+                      <button type="button" disabled={rejectBusy} onClick={rejectAllPending}
+                        className="inline-flex items-center gap-2 rounded-lg border border-red-500/60 bg-red-500/10 px-4 py-2 text-xs font-semibold text-red-300 hover:bg-red-500/20 transition disabled:opacity-50">
+                        {rejectBusy ? "Rejecting..." : `✕ Reject all ${count("pending")} pending`}
+                      </button>
+                    )}
                   </div>
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-6">
                     {[
@@ -661,6 +706,13 @@ export default function AdminPage() {
               {activeTab === "scanner" && (
                 <div className="mt-6">
                   <CheckInConsole mode="scanner" staffEmail={session.user.email} />
+                </div>
+              )}
+
+              {/* TAB 5: SEND EMAIL */}
+              {activeTab === "email" && (
+                <div className="mt-6">
+                  <BulkEmailComposer adminEmail={session.user.email} />
                 </div>
               )}
 
