@@ -187,7 +187,7 @@ export const sendCreditsNotificationEmail = ({ to, full_name, statusUrl }) =>
            <li>We'll review and send your credits code by email.</li>
          </ol>
        </div>
-       ${button(statusUrl, "Open my status page &amp; submit")}
+       ${button(statusUrl, "Open my status page & submit")}
        <p style="font-size:12px;color:#8f84a3;margin:16px 0 0;">If you have any questions, write to <a href="mailto:${escapeHtml(CONTACT())}" style="color:#ffd45c;">${escapeHtml(CONTACT())}</a>.</p>`
     ),
   });

@@ -328,8 +328,9 @@ export const sendBulkEmail = async (req, res) => {
   const { audience, subject, body, test_only } = parsed.data;
 
   const filter = audience === "all" ? {} : { status: audience };
+  const bulkTestName = req.user.email.split("@")[0].replace(/\d+.*$/, "").replace(/[._-]/g, " ").trim().replace(/\b\w/g, (c) => c.toUpperCase()) || "Admin";
   const recipients = test_only
-    ? [{ email: req.user.email, full_name: req.user.email.split("@")[0].replace(/[._-]/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()) }]
+    ? [{ email: req.user.email, full_name: bulkTestName }]
     : await Application.find(filter).select("email full_name").lean();
 
   if (recipients.length === 0) return res.json({ success: true, sent: 0, message: "No recipients match that audience." });
@@ -354,12 +355,28 @@ export const sendBulkEmail = async (req, res) => {
   })();
 };
 
+/** Admin: clear a credits claim so the attendee can re-submit (or to remove stale data). */
+export const deleteCreditsClaim = async (req, res) => {
+  const app = await Application.findById(req.params.id);
+  if (!app) return res.status(404).json({ success: false, message: "Application not found." });
+  app.credits_post_url = undefined;
+  app.credits_post_submitted_at = undefined;
+  app.credits_status = undefined;
+  app.credits_reviewed_at = undefined;
+  app.credits_reviewed_by = undefined;
+  app.credits_code = undefined;
+  await app.save();
+  console.log(JSON.stringify({ t: new Date().toISOString(), event: "credits_claim_deleted", app_id: String(app._id), by: String(req.user._id) }));
+  res.json({ success: true });
+};
+
 /** Notify all accepted attendees about the $25 credits claim. */
 export const notifyCredits = async (req, res) => {
   const { test_only } = req.body ?? {};
   const statusUrl = `${process.env.SITE_URL || "https://reinvent.awsmysuru.in"}/status`;
   const all = await Application.find({ status: "accepted" }).select("email full_name").lean();
-  const recipients = test_only ? [{ email: req.user.email, full_name: req.user.email.split("@")[0].replace(/[._-]/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()) }] : all;
+  const testName = req.user.email.split("@")[0].replace(/\d+.*$/, "").replace(/[._-]/g, " ").trim().replace(/\b\w/g, (c) => c.toUpperCase()) || "Admin";
+  const recipients = test_only ? [{ email: req.user.email, full_name: testName }] : all;
   res.json({ success: true, sent: recipients.length });
   (async () => {
     for (const r of recipients) {

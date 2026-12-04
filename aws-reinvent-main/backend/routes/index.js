@@ -35,6 +35,7 @@ r.post("/staff/applications/:id/pass", requireAdmin, staff.generatePass);
 r.post("/admin/backfill-passes", requireAdmin, staff.backfillPasses);
 r.get("/admin/credits-claims", requireAdmin, staff.listCreditsClaims);
 r.post("/admin/credits-claims/:id/review", requireAdmin, staff.reviewCreditsClaim);
+r.delete("/admin/credits-claims/:id", requireAdmin, staff.deleteCreditsClaim);
 r.post("/admin/credits-notify", requireAdmin, staff.notifyCredits);
 r.post("/admin/reject-all-pending", requireAdmin, staff.rejectAllPending);
 r.post("/admin/send-email", requireAdmin, staff.sendBulkEmail);

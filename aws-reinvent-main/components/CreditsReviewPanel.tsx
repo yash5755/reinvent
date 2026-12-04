@@ -123,8 +123,7 @@ export default function CreditsReviewPanel() {
               )}
 
               {/* Pending: review actions */}
-              {c.credits_status === "pending_review" && (
-                <div className="mt-4 flex flex-wrap items-center gap-3">
+              {c.credits_status === "pending_review" && (                <div className="mt-4 flex flex-wrap items-center gap-3">
                   <input
                     className="min-w-48 flex-1 rounded-xl border border-white/15 bg-black/40 px-3 py-2.5 text-[16px] font-mono text-gold-200 placeholder:text-slate-500 outline-none focus:border-gold-400 sm:text-sm"
                     placeholder="Paste AWS promo code here before approving"
@@ -141,6 +140,23 @@ export default function CreditsReviewPanel() {
                   </button>
                 </div>
               )}
+              {/* Delete claim data — available for all statuses */}
+              <div className="mt-3 flex justify-end">
+                <button type="button" disabled={busy === c.id}
+                  onClick={async () => {
+                    if (!confirm(`Delete the credits claim for ${c.full_name}? They will be able to re-submit.`)) return;
+                    setBusy(c.id);
+                    try {
+                      await api(`/admin/credits-claims/${c.id}`, { method: "DELETE" });
+                      toast.success("Claim deleted. The attendee can re-submit.");
+                      load();
+                    } catch (e) { toast.error(errMsg(e)); }
+                    setBusy(null);
+                  }}
+                  className="text-xs text-slate-500 underline hover:text-red-300 transition disabled:opacity-40">
+                  🗑 Delete claim data
+                </button>
+              </div>
             </div>
           ))}
         </div>
