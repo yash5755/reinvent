@@ -4,7 +4,7 @@ import { otpSendLimiter, otpVerifyLimiter, registerLimiter } from "../middleware
 import * as auth from "../controllers/authController.js";
 import * as apps from "../controllers/applicationController.js";
 import * as staff from "../controllers/staffController.js";
-import { rejectAllPending, sendBulkEmail } from "../controllers/staffController.js";
+import { rejectAllPending, sendBulkEmail, submitCredentialsClaim } from "../controllers/staffController.js";
 
 const r = Router();
 r.use(loadUser);
@@ -19,6 +19,7 @@ r.post("/auth/logout", auth.logout);
 // ----- signed-in attendee -----
 r.post("/applications", requireAuth, registerLimiter, apps.create);
 r.get("/applications/me", requireAuth, apps.mine);
+r.post("/applications/credits-claim", requireAuth, staff.submitCredentialsClaim);
 
 // ----- staff (admin or moderator): check-in only -----
 r.get("/staff/checkpoints", requireStaff, staff.listCheckpoints);
@@ -32,6 +33,8 @@ r.post("/staff/applications/:id/review", requireAdmin, staff.review);
 r.delete("/staff/applications/:id", requireAdmin, staff.deleteApplication);
 r.post("/staff/applications/:id/pass", requireAdmin, staff.generatePass);
 r.post("/admin/backfill-passes", requireAdmin, staff.backfillPasses);
+r.get("/admin/credits-claims", requireAdmin, staff.listCreditsClaims);
+r.post("/admin/credits-claims/:id/review", requireAdmin, staff.reviewCreditsClaim);
 r.post("/admin/reject-all-pending", requireAdmin, staff.rejectAllPending);
 r.post("/admin/send-email", requireAdmin, staff.sendBulkEmail);
 r.get("/admin/moderators", requireAdmin, staff.listModerators);

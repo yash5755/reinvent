@@ -41,6 +41,14 @@ const applicationSchema = new Schema(
     reviewed_at: Date,
     checked_in_at: Date,
     checked_in_by: { type: Schema.Types.ObjectId, ref: "User" },
+    // $25 AWS credits claim (attendee posts on LinkedIn after the event).
+    credits_post_url: { type: String, trim: true, maxlength: 500 },
+    credits_post_submitted_at: Date,
+    // admin decision: "pending_review" | "approved" | "rejected"
+    credits_status: { type: String, enum: ["pending_review", "approved", "rejected"], index: true },
+    credits_reviewed_at: Date,
+    credits_reviewed_by: { type: Schema.Types.ObjectId, ref: "User" },
+    credits_code: { type: String, trim: true, maxlength: 100 }, // the promo code the admin pastes
   },
   { timestamps: { createdAt: "submitted_at", updatedAt: "updated_at" } }
 );

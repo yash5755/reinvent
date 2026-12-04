@@ -10,6 +10,7 @@ import { api, errMsg, ApiError } from "@/lib/api";
 import CheckInConsole from "@/components/CheckInConsole";
 import CheckpointManager from "@/components/CheckpointManager";
 import BulkEmailComposer from "@/components/BulkEmailComposer";
+import CreditsReviewPanel from "@/components/CreditsReviewPanel";
 import { signOut } from "@/components/useSession";
 
 type Row = {
@@ -72,7 +73,7 @@ function Bars({ title, data }: { title: string; data: [string, number][] }) {
 export default function AdminPage() {
   const { session, loading } = useSession();
   const [role, setRole] = useState<string | null | undefined>(undefined);
-  const [activeTab, setActiveTab] = useState<"overview" | "review" | "scanner" | "records" | "email">("overview");
+  const [activeTab, setActiveTab] = useState<"overview" | "review" | "scanner" | "records" | "email" | "credits">("overview");
   const [rejectBusy, setRejectBusy] = useState(false);
   const [rows, setRows] = useState<Row[]>([]);
   const [mods, setMods] = useState<Mod[]>([]);
@@ -90,12 +91,12 @@ export default function AdminPage() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const tab = params.get("tab");
-    if (tab === "scanner" || tab === "records" || tab === "overview" || tab === "review" || tab === "email") {
+    if (tab === "scanner" || tab === "records" || tab === "overview" || tab === "review" || tab === "email" || tab === "credits") {
       setActiveTab(tab);
     }
   }, []);
 
-  function switchTab(t: "overview" | "review" | "scanner" | "records" | "email") {
+  function switchTab(t: "overview" | "review" | "scanner" | "records" | "email" | "credits") {
     setActiveTab(t);
     try {
       const url = new URL(window.location.href);
@@ -494,6 +495,17 @@ export default function AdminPage() {
                 >
                   <span>📧</span> Send Email
                 </button>
+                <button
+                  type="button"
+                  onClick={() => switchTab("credits")}
+                  className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${
+                    activeTab === "credits"
+                      ? "bg-accent text-white shadow"
+                      : "bg-panel text-slate-300 hover:bg-white/10"
+                  }`}
+                >
+                  <span>💳</span> Credits Review
+                </button>
               </div>
 
               {/* TAB 1: OVERVIEW & STAFF */}
@@ -714,6 +726,11 @@ export default function AdminPage() {
                 <div className="mt-6">
                   <BulkEmailComposer adminEmail={session.user.email} />
                 </div>
+              )}
+
+              {/* TAB 6: CREDITS REVIEW */}
+              {activeTab === "credits" && (
+                <CreditsReviewPanel />
               )}
 
               {/* TAB 4: SCAN RECORDS */}

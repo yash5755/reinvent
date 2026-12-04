@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { Application, CheckIn, Checkpoint, Decision, ScanEvent, User, getSettings } from "../models/index.js";
-import { sendDecisionEmail, sendCustomEmail, sendModeratorInviteEmail } from "../utils/emailService.js";
+import { sendDecisionEmail, sendCustomEmail, sendModeratorInviteEmail, sendCreditsApprovedEmail, sendCreditsRejectedEmail } from "../utils/emailService.js";
 import { newAttendeeId, sha256 } from "../utils/security.js";
 import { adminEmails } from "../middlewares/auth.js";
 
@@ -329,7 +329,7 @@ export const sendBulkEmail = async (req, res) => {
 
   const filter = audience === "all" ? {} : { status: audience };
   const recipients = test_only
-    ? [{ email: req.user.email, full_name: req.user.email }]
+    ? [{ email: req.user.email, full_name: req.user.email.split("@")[0].replace(/[._-]/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()) }]
     : await Application.find(filter).select("email full_name").lean();
 
   if (recipients.length === 0) return res.json({ success: true, sent: 0, message: "No recipients match that audience." });
@@ -352,6 +352,61 @@ export const sendBulkEmail = async (req, res) => {
     }
     console.log(JSON.stringify({ t: new Date().toISOString(), event: "bulk_email", by: String(req.user._id), audience, subject, sent: ok, failed }));
   })();
+};
+
+/* ------------------------------ LinkedIn credits claims ------------------------------ */
+
+const LI_POST = /^https:\/\/www\.linkedin\.com\/(posts|feed\/update|pulse|in\/)[\w\-/.%?=&#]+$/i;
+
+/** Attendee submits their LinkedIn post URL. Only accepted attendees; can only submit once. */
+export const submitCredentialsClaim = async (req, res) => {
+  const url = z.string().trim().max(500).refine((v) => LI_POST.test(v), "Must be a LinkedIn post or article link").safeParse(req.body?.linkedin_post_url);
+  if (!url.success) return res.status(400).json({ success: false, message: "Paste a valid LinkedIn post link (linkedin.com/posts/...)." });
+  const app = await Application.findOne({ user: req.user._id });
+  if (!app) return res.status(404).json({ success: false, message: "No registration found." });
+  if (app.status !== "accepted") return res.status(403).json({ success: false, message: "Only confirmed attendees can claim credits." });
+  if (app.credits_post_url) return res.status(409).json({ success: false, message: "You have already submitted a post. Wait for the admin to review it." });
+  app.credits_post_url = url.data;
+  app.credits_post_submitted_at = new Date();
+  app.credits_status = "pending_review";
+  await app.save();
+  res.json({ success: true, credits_status: "pending_review" });
+};
+
+/** Admin: list all pending-review claims (or a specific one). */
+export const listCreditsClaims = async (req, res) => {
+  const filter = req.query.status ? { credits_status: req.query.status } : { credits_status: { $exists: true } };
+  const claims = await Application.find(filter).sort({ credits_post_submitted_at: -1 }).select("id email full_name credits_post_url credits_post_submitted_at credits_status credits_code credits_reviewed_at attendee_id").lean();
+  res.json({ claims: claims.map((c) => ({ ...c, id: String(c._id) })) });
+};
+
+const reviewCreditsSchema = z.object({
+  decision: z.enum(["approved", "rejected"]),
+  credits_code: z.string().trim().max(100).optional(),
+});
+
+/** Admin: approve (with a promo code) or reject a claim. */
+export const reviewCreditsClaim = async (req, res) => {
+  const parsed = reviewCreditsSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ success: false, message: "Provide decision (approved/rejected) and a credits_code when approving." });
+  const { decision, credits_code } = parsed.data;
+  if (decision === "approved" && !credits_code) return res.status(400).json({ success: false, message: "Paste a credits code before approving." });
+  const app = await Application.findById(req.params.id);
+  if (!app) return res.status(404).json({ success: false, message: "Application not found." });
+  if (!app.credits_post_url) return res.status(400).json({ success: false, message: "This applicant has not submitted a claim." });
+  if (app.credits_status !== "pending_review") return res.status(409).json({ success: false, message: "This claim has already been reviewed." });
+  app.credits_status = decision;
+  app.credits_reviewed_at = new Date();
+  app.credits_reviewed_by = req.user._id;
+  if (decision === "approved") app.credits_code = credits_code;
+  await app.save();
+  if (decision === "approved") {
+    sendCreditsApprovedEmail({ to: app.email, full_name: app.full_name, credits_code }).catch((e) => console.error("credits approved email:", e.message));
+  } else {
+    sendCreditsRejectedEmail({ to: app.email, full_name: app.full_name }).catch((e) => console.error("credits rejected email:", e.message));
+  }
+  console.log(JSON.stringify({ t: new Date().toISOString(), event: `credits_${decision}`, app_id: String(app._id), by: String(req.user._id) }));
+  res.json({ success: true, credits_status: decision });
 };
 
 const settingsSchema = z.object({

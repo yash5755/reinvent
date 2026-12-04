@@ -5,9 +5,10 @@ import SiteNav from "@/components/SiteNav";
 import SiteFooter from "@/components/SiteFooter";
 import OtpLogin from "@/components/OtpLogin";
 import { signOut, useSession } from "@/components/useSession";
-import { api } from "@/lib/api";
+import { api, errMsg } from "@/lib/api";
 
 import AttendeePass from "@/components/AttendeePass";
+import CreditsClaimSection from "@/components/CreditsClaimSection";
 
 type App = {
   full_name: string;
@@ -18,6 +19,9 @@ type App = {
   submitted_at: string;
   attendee_id: string | null;
   checked_in_at?: string | null;
+  credits_post_url?: string | null;
+  credits_status?: "pending_review" | "approved" | "rejected" | null;
+  credits_code?: string | null;
 };
 
 export default function StatusPage() {
@@ -88,6 +92,9 @@ export default function StatusPage() {
                       </p>
                     </div>
                   )}
+
+                  {/* $25 AWS Credits — LinkedIn post claim */}
+                  <CreditsClaimSection app={app} onClaimed={(url) => setApp((a) => a ? { ...a, credits_post_url: url, credits_status: "pending_review" } : a)} />
 
                   {/* WhatsApp Community Invitation */}
                   <div className="no-print rounded-xl border border-green-500/40 bg-green-500/10 p-5">

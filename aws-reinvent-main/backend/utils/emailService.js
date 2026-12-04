@@ -210,3 +210,35 @@ export const sendCustomEmail = ({ to, full_name, subject, body }) => {
     ),
   });
 };
+
+export const sendCreditsApprovedEmail = ({ to, full_name, credits_code }) =>
+  send({
+    to,
+    subject: "$25 AWS Credits approved — re:Invent Mysuru",
+    text: `Hi ${full_name}, your LinkedIn post has been verified and your $25 AWS Credits have been approved!\n\nPromo code: ${credits_code}\n\nRedeem at https://aws.amazon.com/awscredits/\n\nThank you for sharing your re:Invent experience!`,
+    html: shell(
+      "Your $25 AWS Credits are approved&nbsp;🎉",
+      `<p style="font-size:14px;line-height:1.6;margin:0 0 12px;">Hi <b>${escapeHtml(full_name)}</b>, we verified your LinkedIn post and your $25 AWS Credits have been approved!</p>
+       <div style="text-align:center;margin:22px 0;">
+         <div style="display:inline-block;background:#1d0f2b;border:2px dashed #ffc72e;border-radius:12px;padding:16px 28px;">
+           <p style="font-size:11px;letter-spacing:3px;color:#ffd45c;font-weight:700;margin:0 0 8px;">PROMO CODE</p>
+           <p style="font-family:Consolas,monospace;font-size:26px;font-weight:800;color:#ffd45c;letter-spacing:4px;margin:0;">${escapeHtml(credits_code)}</p>
+         </div>
+       </div>
+       <p style="font-size:14px;line-height:1.6;margin:0 0 10px;">To redeem, visit <a href="https://aws.amazon.com/awscredits/" style="color:#ffd45c;">aws.amazon.com/awscredits</a> and enter the code.</p>
+       <p style="font-size:14px;line-height:1.6;margin:0;">Thank you for being part of the Mysuru builder community and for sharing your experience!</p>`
+    ),
+  });
+
+export const sendCreditsRejectedEmail = ({ to, full_name }) =>
+  send({
+    to,
+    subject: "AWS Credits claim update — re:Invent Mysuru",
+    text: `Hi ${full_name}, we reviewed your LinkedIn post but were unable to verify it against our requirements. Write to ${CONTACT()} if you think this is a mistake.`,
+    html: shell(
+      "Credits claim update",
+      `<p style="font-size:14px;line-height:1.6;margin:0 0 12px;">Hi <b>${escapeHtml(full_name)}</b>, thank you for submitting your LinkedIn post.</p>
+       <p style="font-size:14px;line-height:1.6;margin:0 0 12px;">Unfortunately, we were unable to verify your post against the requirements (a public post mentioning <a href="https://linkedin.com/company/aws-student-builder-group" style="color:#ffd45c;">@AWS Student Builder Group</a> with event highlights or takeaways).</p>
+       <p style="font-size:14px;line-height:1.6;margin:0;">If you believe this is a mistake, please write to <a href="mailto:${escapeHtml(CONTACT())}" style="color:#ffd45c;">${escapeHtml(CONTACT())}</a>.</p>`
+    ),
+  });
