@@ -21,6 +21,7 @@ export default function CreditsReviewPanel() {
   const [loading, setLoading] = useState(true);
   const [codeInputs, setCodeInputs] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
+  const [notifying, setNotifying] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -48,6 +49,16 @@ export default function CreditsReviewPanel() {
     setBusy(null);
   }
 
+  async function notifyAll(testOnly: boolean) {
+    if (!testOnly && !confirm("Send the $25 credits claim email to all confirmed attendees?")) return;
+    setNotifying(true);
+    try {
+      const r = await api<{ sent: number }>("/admin/credits-notify", { method: "POST", body: { test_only: testOnly } });
+      toast.success(testOnly ? "Test email sent to your admin address." : `Sending to ${r.sent} confirmed attendees in the background.`);
+    } catch (e) { toast.error(errMsg(e)); }
+    setNotifying(false);
+  }
+
   const count = (s: string) => claims.filter((c) => c.credits_status === s).length;
 
   return (
@@ -57,7 +68,17 @@ export default function CreditsReviewPanel() {
           <h2 className="text-lg font-bold text-white">$25 AWS Credits Review</h2>
           <p className="text-xs text-slate-400">Attendees submit their LinkedIn post after the event. Review each post, paste the promo code and approve.</p>
         </div>
-        <button onClick={load} className="rounded-lg border border-line px-3 py-1.5 text-xs hover:bg-white/5">↻ Refresh</button>
+        <div className="flex flex-wrap gap-2">
+          <button onClick={load} className="rounded-lg border border-line px-3 py-1.5 text-xs hover:bg-white/5">↻ Refresh</button>
+          <button disabled={notifying} onClick={() => notifyAll(true)}
+            className="rounded-lg border border-gold-400/40 bg-gold-400/10 px-3 py-1.5 text-xs font-semibold text-gold-200 hover:bg-gold-400/20 disabled:opacity-50">
+            {notifying ? "Sending..." : "🧪 Test notify (admin only)"}
+          </button>
+          <button disabled={notifying} onClick={() => notifyAll(false)}
+            className="btn-shine rounded-lg bg-gradient-to-r from-neon-500 to-gold-400 px-3 py-1.5 text-xs font-bold text-black disabled:opacity-50">
+            {notifying ? "Sending..." : "📨 Notify all confirmed"}
+          </button>
+        </div>
       </div>
 
       {/* Filter tabs */}

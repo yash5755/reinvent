@@ -170,6 +170,28 @@ export const sendDecisionEmail = (app, decision) => {
   return Promise.resolve({ success: true, skipped: true });
 };
 
+export const sendCreditsNotificationEmail = ({ to, full_name, statusUrl }) =>
+  send({
+    to,
+    subject: "Claim your $25 AWS Credits — post about re:Invent on LinkedIn",
+    text: `Hi ${full_name}, as a confirmed attendee of the re:Invent Watch & Build Party, Mysuru you can claim $25 in AWS Credits.\n\nHow:\n1. Write a public LinkedIn post about the event (highlights, takeaways or goodies).\n2. Mention @AWS Student Builder Group (https://linkedin.com/company/aws-student-builder-group) in your post.\n3. Paste the link at ${statusUrl}\n\nSee you there!\n— ${ORGANISER}`,
+    html: shell(
+      "Claim your $25 AWS Credits&nbsp;💰",
+      `<p style="font-size:14px;line-height:1.6;margin:0 0 12px;">Hi <b>${escapeHtml(full_name)}</b>, as a confirmed attendee you can claim <b style="color:#ffd45c;">$25 in AWS Credits</b>!</p>
+       <div style="background:#1d0f2b;border:1px solid #ffc72e55;border-radius:12px;padding:16px;margin:0 0 16px;">
+         <p style="font-size:13px;font-weight:700;color:#ffd45c;margin:0 0 8px;">How to claim:</p>
+         <ol style="font-size:14px;line-height:1.9;color:#e8e1f2;margin:0;padding-left:20px;">
+           <li>Write a <b>public</b> LinkedIn post about the event — your highlights, takeaways or goodies.</li>
+           <li>Tag <a href="https://linkedin.com/company/aws-student-builder-group" style="color:#ffd45c;">@AWS Student Builder Group</a> in the post.</li>
+           <li>Paste the post link on your registration status page.</li>
+           <li>We'll review and send your credits code by email.</li>
+         </ol>
+       </div>
+       ${button(statusUrl, "Open my status page &amp; submit")}
+       <p style="font-size:12px;color:#8f84a3;margin:16px 0 0;">If you have any questions, write to <a href="mailto:${escapeHtml(CONTACT())}" style="color:#ffd45c;">${escapeHtml(CONTACT())}</a>.</p>`
+    ),
+  });
+
 export const sendModeratorInviteEmail = (to) =>
   send({
     to,

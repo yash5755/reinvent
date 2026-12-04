@@ -13,8 +13,7 @@ type CreditsProps = {
 };
 
 export default function CreditsClaimSection({ app, onClaimed }: CreditsProps) {
-  const [url, setUrl] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [url, setUrl] = useState("");  const [busy, setBusy] = useState(false);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -84,7 +83,11 @@ export default function CreditsClaimSection({ app, onClaimed }: CreditsProps) {
         <input
           className="w-full min-w-0 rounded-xl border border-white/15 bg-black/40 px-4 py-3 text-[16px] text-slate-200 outline-none transition focus:border-gold-400 sm:text-sm"
           type="url"
-          placeholder="https://www.linkedin.com/posts/..."
+          inputMode="url"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          placeholder="Paste your LinkedIn post link here"
           value={url}
           onChange={(e) => setUrl(e.target.value)}
           required

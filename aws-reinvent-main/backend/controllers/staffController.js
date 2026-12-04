@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { Application, CheckIn, Checkpoint, Decision, ScanEvent, User, getSettings } from "../models/index.js";
-import { sendDecisionEmail, sendCustomEmail, sendModeratorInviteEmail, sendCreditsApprovedEmail, sendCreditsRejectedEmail } from "../utils/emailService.js";
+import { sendDecisionEmail, sendCustomEmail, sendModeratorInviteEmail, sendCreditsApprovedEmail, sendCreditsRejectedEmail, sendCreditsNotificationEmail } from "../utils/emailService.js";
 import { newAttendeeId, sha256 } from "../utils/security.js";
 import { adminEmails } from "../middlewares/auth.js";
 
@@ -354,19 +354,37 @@ export const sendBulkEmail = async (req, res) => {
   })();
 };
 
-/* ------------------------------ LinkedIn credits claims ------------------------------ */
+/** Notify all accepted attendees about the $25 credits claim. */
+export const notifyCredits = async (req, res) => {
+  const { test_only } = req.body ?? {};
+  const statusUrl = `${process.env.SITE_URL || "https://reinvent.awsmysuru.in"}/status`;
+  const all = await Application.find({ status: "accepted" }).select("email full_name").lean();
+  const recipients = test_only ? [{ email: req.user.email, full_name: req.user.email.split("@")[0].replace(/[._-]/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()) }] : all;
+  res.json({ success: true, sent: recipients.length });
+  (async () => {
+    for (const r of recipients) {
+      await sendCreditsNotificationEmail({ to: r.email, full_name: r.full_name, statusUrl }).catch((e) => console.error("credits notify:", e.message));
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    console.log(JSON.stringify({ t: new Date().toISOString(), event: "credits_notify_sent", by: String(req.user._id), count: recipients.length, test_only: !!test_only }));
+  })();
+};
 
-const LI_POST = /^https:\/\/www\.linkedin\.com\/(posts|feed\/update|pulse|in\/)[\w\-/.%?=&#]+$/i;
+const LI_POST = /^https:\/\/www\.linkedin\.com\/(posts|feed\/update|pulse|in\/)[\w\-/.%?=&#]+$/i; // kept for reference but not used
 
 /** Attendee submits their LinkedIn post URL. Only accepted attendees; can only submit once. */
 export const submitCredentialsClaim = async (req, res) => {
-  const url = z.string().trim().max(500).refine((v) => LI_POST.test(v), "Must be a LinkedIn post or article link").safeParse(req.body?.linkedin_post_url);
-  if (!url.success) return res.status(400).json({ success: false, message: "Paste a valid LinkedIn post link (linkedin.com/posts/...)." });
+  // Accept any non-empty URL — no regex check so mobile-app links and
+  // new LinkedIn URL formats don't get rejected.
+  const raw = String(req.body?.linkedin_post_url ?? "").trim();
+  if (!raw || raw.length > 500) return res.status(400).json({ success: false, message: "Paste a URL (up to 500 characters)." });
+  // Minimal safety: must start with http(s):// — no javascript: or data: URIs.
+  if (!/^https?:\/\//i.test(raw)) return res.status(400).json({ success: false, message: "The link must start with https://." });
   const app = await Application.findOne({ user: req.user._id });
   if (!app) return res.status(404).json({ success: false, message: "No registration found." });
   if (app.status !== "accepted") return res.status(403).json({ success: false, message: "Only confirmed attendees can claim credits." });
   if (app.credits_post_url) return res.status(409).json({ success: false, message: "You have already submitted a post. Wait for the admin to review it." });
-  app.credits_post_url = url.data;
+  app.credits_post_url = raw;
   app.credits_post_submitted_at = new Date();
   app.credits_status = "pending_review";
   await app.save();
